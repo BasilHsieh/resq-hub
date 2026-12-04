@@ -86,6 +86,10 @@ python3 scripts/kb.py all
 
 - `output/vision.md` 還在講被推翻的方向嗎？（**這是最危險的一處**——output 是唯一的對外層）
 - `README.md` 的「目前狀態」還準嗎？
+- **給人看的三層**（`output/handbook/`、`output/knowledge/`、`output/tool-research/`）有沒有哪一頁還在講被推翻的結論？用 `grep -rl "<這次改到的研究筆記或決策編號>" output/` 找受影響的頁；這三層會上網站，比 vision 更容易被外人看到。
+- 改了會上網站的頁：`python3 scripts/site.py` 建得起來嗎？新的頁有 `slug` 嗎？
+- 改了志工頁的規則或畫面：`node --test "output/prototype/03-志工頁/app/rules.test.js"` 過了嗎？畫面有變的話，基準圖照 03-志工頁 README 第 5 節處理（先給 Basil 看前後對照，他點頭才更新）。
+- `INDEX.md` 手寫的「目錄結構」與「從這裡開始」還跟實際的資料夾一致嗎？（新增了資料夾、skill 或腳本就要改。）
 - `knowledge/framework/` 有沒有段落跟新決策衝突？
 - `ARCHITECTURE.md` 的圖需要更新嗎？（新文件進 knowledge → 圖 2；決策變動 → 圖 1、圖 3；新方案 → 圖 4）
 
@@ -107,7 +111,7 @@ git add -A && git commit -m "$(cat <<'MSG'
 
 <這個 session 的實質產出，2-5 條>
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
+<署名行：照這個 session 開頭系統給的那一行 Co-Authored-By 原樣貼上，不要自己寫模型名稱>
 MSG
 )"
 git push -u origin HEAD
@@ -125,7 +129,15 @@ gh pr checks <PR 編號>          # 全部 pass 才往下；有失敗或還在�
 gh pr merge <PR 編號> --merge   # 跟過去的 PR 一樣留 merge commit
 ```
 
-merge 完回報 merge commit。
+merge 完，把主資料夾更新到最新（Basil 從主資料夾或 Obsidian 看檔案；沒有人做這一步，它就停在舊的——2026-12-04 盤點時落後 9 個 commit）：
+
+```bash
+MAIN="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"
+git -C "$MAIN" status -sb | head -3      # 要在 main 上、沒有未存的改動才往下；不是就回報，不動它
+git -C "$MAIN" fetch -q origin && git -C "$MAIN" merge --ff-only origin/main
+```
+
+最後回報三件事：merge commit、主資料夾更新了沒、**「這個 session 到這裡結束，下一件事開新的 session」**。不用自己清工作區與分支：app 設了「PR merge 後自動封存」（會清掉這個 session 的工作區），GitHub 設了「merge 後自動刪分支」（2026-12-04 Basil 同意開的）。
 
 ---
 

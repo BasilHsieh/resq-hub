@@ -37,24 +37,35 @@
 
 ```
 knowledge/
-  context/      背景研究（論文、政策、國內外案例）
-  framework/    核心框架（問題、使用者、方案、原則、定位、時間軸）
-  fieldwork/    現場第一手經驗
-  synthesis/    跨文件綜合結論
+  context/       背景研究（論文、政策、國內外案例；研究挖的案例也在這）
+  framework/     核心框架（問題、使用者、方案、原則、定位、時間軸）
+  fieldwork/     現場第一手經驗
+  synthesis/     跨文件綜合結論
+  研究方向.md     長期研究的範圍與論點看板（D-20）
+  案例比較表.md   探索的欄位、總表、挖案例的佇列
+  研究清單.md     收件匣與每一題的狀態
   文獻處理進度.md
-  研究清單.md    長期研究：一項一個問題、收件匣（D-20）
-output/          交付層（給別人看的）
-  vision.md      對外立場與方向
-  prototype/     01-兵推（單機 v0，可玩）、02-兵推多人（只有規劃）
-  spec/          資料模型與狀態機、角色輪廓（隨討論修）
-  handbook/      中層手冊（已決定，未開始）
-DECISIONS.md     決策 D-XX 與未決 U-XX
-ARCHITECTURE.md  8 張 mermaid 視覺架構圖（圖 2 自動生成）
-MAP.md           Tag 索引與關聯圖（自動生成）
-scripts/kb.py    索引生成與一致性檢查
-scripts/visual/  畫面截圖比對（D-19）；基準圖在各頁的 screens/linux/
-.github/         CI：每個 PR 自動跑一致性檢查
-raw/ archive/    原始資料（不進 git）
+output/           交付層（給別人看的）
+  vision.md       對外立場與方向
+  出處與著作權.md  寫任何會公開的東西之前先看（repo 是公開的）
+  handbook/       手冊：第一次想去的人（出發前那一本，草稿）
+  knowledge/      知識庫：想弄懂的人（一題一頁，草稿）
+  tool-research/  面向工具的研究：可能可以怎麼做（候選，不是規格）
+  site/           研究成果的網站：樣式與說明（頁面由 scripts/site.py 產生，D-21）
+  spec/           資料模型與狀態機、角色輪廓、設計系統（為什麼）
+  design-system/  設計系統（怎麼用）：tokens.json、元件（D-17）
+  prototype/      01-兵推（單機 v0，可玩）、02-兵推多人（只有規劃）、
+                  03-志工頁（互動版，有規則測試與畫面基準圖，D-18／D-19）
+DECISIONS.md      決策 D-XX 與未決 U-XX
+ARCHITECTURE.md   8 張 mermaid 視覺架構圖（圖 2 自動生成）
+MAP.md            Tag 索引與關聯圖（自動生成）
+scripts/kb.py     索引生成與一致性檢查
+scripts/ds.py     設計系統：從主色產生色票
+scripts/site.py   產生網站
+scripts/visual/   畫面截圖比對（D-19）；基準圖在各頁的 screens/linux/
+.claude/skills/   Claude 的流程：research（跑研究）、wrap-up（收工）
+.github/          CI：每個 PR 自動跑一致性檢查、規則測試、畫面比對
+raw/ archive/     原始資料（不進 git，只在主資料夾，工作區裡沒有）
 ```
 
 ---
