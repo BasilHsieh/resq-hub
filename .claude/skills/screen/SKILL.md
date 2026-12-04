@@ -46,6 +46,7 @@ description: ResQ Hub 做畫面、改畫面的流程——先講前提（誰在�
 ## 3. 做：直接做在產品的程式上
 
 - **不畫靜態 mockup**（D-18）。畫面直接做成可以互動、要留下來的程式：`output/prototype/<頁>/app/`。演習版全部畫面都是網頁（D-19）；災時那一套要不要做原生 app 還沒定，不要替它做決定。
+- **志工頁的檔案**在 `output/prototype/03-志工頁/app/`：規則 `rules.js`、規格的例子 `rules.test.js`（CI 每個 PR 都跑）、所有狀態一次攤開 `gallery.html`；每個檔是什麼、留還是丟，見 03-志工頁 README 第 5 節。
 - **畫面只用設計系統的元件拼**（D-17）：`output/design-system/components/`。缺元件就先在設計系統加，寫說明與預覽，再回來用。
 - **以 repo 為準**：artifact 是給人看的版本。人不在網頁上手改；流向只有 repo → 網頁。
 - **顏色、字級、間距只從 `output/design-system/tokens.json` 改**；換主色用 `python3 scripts/ds.py palette …`（參數見設計系統 第 5 節）。`python3 scripts/kb.py all` 會重新產生 `bundle.css` 的預設值，並擋下對比不夠、手改過的顏色。
