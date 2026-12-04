@@ -401,7 +401,19 @@ def parse_theses() -> list[dict]:
     text = (ROOT / "knowledge/研究方向.md").read_text(encoding="utf-8")
     out = []
     for m in re.finditer(r"^### 論點 (\d+)：(.+)$([\s\S]*?)(?=^### |^## |\Z)", text, re.M):
-        st = re.search(r"^- \*\*狀態\*\*：(.+)$", m.group(3), re.M)
+        body = m.group(3)
+        ledger = re.search(r"\*\*帳本\*\*：.*?——(.+)$", body, re.M)
+        if ledger:
+            # 新格式（D-20 的 2026-12-05 補）：狀態從證據帳本算，說明取「多有把握」那一句
+            cnt = lambda d: int((re.search(rf"{d} (\d+)", ledger.group(1)) or [0, 0])[1])
+            s, c = cnt("支持"), cnt("挑戰")
+            key = "兩邊都有" if s and c else "有支持" if s else "有挑戰" if c else "還沒測"
+            sure = re.search(r"^- \*\*多有把握\*\*：(.+)$", body, re.M)
+            rest = re.sub(r"〔列：[^〕]*〕", "", sure.group(1)).strip() if sure else ""
+            out.append({"n": int(m.group(1)), "text": strip_md(m.group(2)), "state": key,
+                        "detail": public_words(strip_md(rest))})
+            continue
+        st = re.search(r"^- \*\*狀態\*\*：(.+)$", body, re.M)
         status = st.group(1).strip() if st else "還沒測"
         key = next((k for k in THESIS_STATES if status.startswith(k)), "還沒測")
         rest = status[len(key):].lstrip("——－-：:，, ")
