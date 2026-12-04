@@ -3,6 +3,7 @@ raw/
 .DS_Store
 .claude/*
 !.claude/skills/
+!.claude/agents/
 .obsidian/*
 !.obsidian/graph.json
 .venv*/

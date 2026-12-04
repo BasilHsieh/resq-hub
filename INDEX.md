@@ -23,7 +23,7 @@
 | **丟來源給 Claude、看哪幾題等你點頭** | [研究清單](knowledge/研究清單.md)（收件匣優先；檢驗題寫好三行、你點頭才跑） |
 | **看給人看的研究成果** | [手冊](output/handbook/README.md)（第一次想去的人）、[知識庫](output/knowledge/README.md)（想弄懂的人）、[面向工具的研究](output/tool-research/README.md)（做工具的人：可能可以怎麼做） |
 | **寫任何會公開的東西之前**（repo 是公開的） | [出處與著作權](output/出處與著作權.md) |
-| **改畫面、做 prototype 的畫面** | [設計系統](output/spec/設計系統.md)（為什麼）→ [output/design-system/](output/design-system/README.md)（怎麼用） |
+| **改畫面、做 prototype 的畫面** | [設計系統](output/spec/設計系統.md)（為什麼）→ [output/design-system/](output/design-system/README.md)（怎麼用）；Claude 照 `.claude/skills/screen/` 的流程做 |
 | **對外簡報取材** | [跨文件洞察](knowledge/synthesis/跨文件洞察.md) + [output/vision.md](output/vision.md) |
 
 **⚠️ 已知的內容張力**（不是 bug，是研究狀態）：
@@ -63,7 +63,9 @@ scripts/kb.py     索引生成與一致性檢查
 scripts/ds.py     設計系統：從主色產生色票
 scripts/site.py   產生網站
 scripts/visual/   畫面截圖比對（D-19）；基準圖在各頁的 screens/linux/
-.claude/skills/   Claude 的流程：research（跑研究）、wrap-up（收工）
+.claude/skills/   Claude 的流程：start-work（開工：回來時看現況）、research（跑研究）、
+                  screen（做畫面、改畫面）、wrap-up（收工）
+.claude/agents/   研究用的三種 agent：找來源、核引文、核推論（research 流程派的）
 .github/          CI：每個 PR 自動跑一致性檢查、規則測試、畫面比對
 raw/ archive/     原始資料（不進 git，只在主資料夾，工作區裡沒有）
 ```
@@ -234,4 +236,4 @@ python3 scripts/kb.py all
 ```
 
 `index` 重新生成、`check` 做一致性檢查（壞連結、缺 frontmatter、單向關聯、未處理的 revision_pending）。
-完整收尾流程見 `.claude/skills/收工/`。
+完整收尾流程見 `.claude/skills/wrap-up/`。
