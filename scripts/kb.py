@@ -2,12 +2,13 @@
 """ResQ Hub 知識庫維護腳本（零外部相依）。
 
 用法：
-    python3 scripts/kb.py index    重新生成 INDEX.md 的 AUTO 區塊
+    python3 scripts/kb.py index    重新生成 INDEX.md 等檔的 AUTO 區塊（含 DECISIONS.md 開頭的一覽）
     python3 scripts/kb.py check    一致性檢查（有問題回傳非 0）
     python3 scripts/kb.py all      先 index 再 check
 
 設計原則：所有索引資料的唯一真相是各文件的 frontmatter 與 `## 關聯` 區塊。
 INDEX.md 的表格是生成物，不要手改（改了會被覆蓋）。
+DECISIONS.md 開頭的一覽也是生成物：唯一真相是每一條的標題與它的「狀態」欄。
 """
 from __future__ import annotations
 
@@ -355,6 +356,130 @@ def write_auto_block(text: str, name: str, content: str) -> tuple[str, bool]:
     return pat.sub(lambda _: f"{start}\n{content}\n{end}", text), True
 
 
+# --------------------------------------------------------------------------
+# DECISIONS.md 開頭的一覽
+#   整份約 6 萬字，想知道現況的人不該被迫整份讀完：一覽每條一行，附行號，
+#   讀的人先看一覽，再只讀需要的那幾條。
+#   唯一真相是條文自己：`### D-XX · 標題`、`### U-XX · 標題 —— 狀態`，
+#   以及已決定條文標題下一行的 `**狀態**：…`。一覽不另外維護任何內容。
+# --------------------------------------------------------------------------
+DECISIONS_FILE = "DECISIONS.md"
+DECISIONS_BLOCK = "decision-overview"
+ENTRY_RE = re.compile(r"^###\s+(?P<fire>🔥\s*)?(?P<id>[DU]-\d+)\s*·\s*(?P<title>.+?)\s*$")
+SECTION_RE = re.compile(r"^##\s+(?P<title>.+?)\s*$")
+STATUS_RE = re.compile(r"\*\*狀態\*\*：(?P<status>.+)$")
+PAREN_RE = re.compile(r"（[^（）]*）")
+
+
+def _short_status(raw: str) -> str:
+    """狀態欄只留狀態本身：拿掉連結、括號裡的說明，以及「同日修訂：…」這類附註。"""
+    s = LINK_RE.sub(lambda m: m.group(1), raw)
+    while PAREN_RE.search(s):
+        s = PAREN_RE.sub("", s)
+    parts = [x.strip() for x in s.split("｜")]
+    return "｜".join(x for x in parts if x and "：" not in x)
+
+
+def parse_decisions(text: str) -> tuple[list[dict], list[dict]]:
+    """回傳（條文, 段落）。行號從 1 起算；end 是該條最後一行有內容的行。"""
+    lines = text.splitlines()
+    heads: list[tuple[int, str, re.Match]] = []
+    in_auto = False
+    for i, line in enumerate(lines, 1):
+        if line.startswith("<!-- AUTO:"):
+            in_auto = line.rstrip().endswith(":start -->")
+            continue
+        if in_auto:
+            continue
+        m = ENTRY_RE.match(line)
+        if m:
+            heads.append((i, "entry", m))
+            continue
+        m = SECTION_RE.match(line)
+        if m:
+            heads.append((i, "section", m))
+
+    def last_content_line(start: int, nxt: int) -> int:
+        end = nxt - 1
+        while end > start and lines[end - 1].strip() in ("", "---"):
+            end -= 1
+        return end
+
+    entries: list[dict] = []
+    sections: list[dict] = []
+    for n, (i, kind, m) in enumerate(heads):
+        nxt = heads[n + 1][0] if n + 1 < len(heads) else len(lines) + 1
+        if kind == "section":
+            # 段落的範圍到下一個「段落」為止，不是到它的第一條
+            nxt_sec = next((h[0] for h in heads[n + 1:] if h[1] == "section"), len(lines) + 1)
+            sections.append({"title": m.group("title"), "start": i,
+                             "end": last_content_line(i, nxt_sec)})
+            continue
+        title, tail = (re.split(r"\s*——\s*", m.group("title"), maxsplit=1) + [""])[:2]
+        eid = m.group("id")
+        status = ""
+        if tail:  # 未決條文把狀態寫在標題後半
+            status = _short_status(tail)
+            if status.endswith("劃出"):  # 「研究清單 R-20 劃出」是這一題從哪來，不是狀態
+                status = ""
+        else:
+            for look in lines[i:i + 3]:
+                sm = STATUS_RE.search(look)
+                if sm:
+                    status = _short_status(sm.group("status"))
+                    break
+        if not status:
+            # 能明確判斷的才標：未決條文沒寫就是未決；已決定條文沒寫狀態就留空
+            status = "未決" if eid.startswith("U") else "—"
+        entries.append({"id": eid, "fire": bool(m.group("fire")), "title": title.strip(),
+                        "status": status, "start": i, "end": last_content_line(i, nxt)})
+    return entries, sections
+
+
+def render_decision_overview(text: str) -> str:
+    entries, sections = parse_decisions(text)
+
+    def table(rows: list[dict]) -> list[str]:
+        out = ["| 編號 | 結論（條文的標題） | 狀態 | 行 |", "|---|---|---|---|"]
+        for e in rows:
+            eid = ("🔥 " if e["fire"] else "") + e["id"]
+            cell = lambda x: x.replace("|", "\\|")
+            out.append(f"| {eid} | {cell(e['title'])} | {cell(e['status'])} | {e['start']}–{e['end']} |")
+        return out
+
+    decided = [e for e in entries if e["id"].startswith("D")]
+    open_ = [e for e in entries if e["id"].startswith("U")]
+    closed = sum(1 for e in open_ if "✅" in e["status"])
+    L = [f"**已決定**（{len(decided)} 條）", ""] + table(decided) + [""]
+    note = "照檔案裡的順序，也就是阻塞程度；🔥＝最卡"
+    if closed:
+        note += f"；其中 {closed} 條已有結論，留著是為了保存過程"
+    L += [f"**未決**（{len(open_)} 條，{note}）", ""] + table(open_) + [""]
+    rest = [s for s in sections if not any(s["start"] < e["start"] <= s["end"] for e in entries)
+            and "一覽" not in s["title"]]
+    if rest:
+        L.append("**其他段落**：" + " · ".join(f"{s['title']}（{s['start']}–{s['end']} 行）" for s in rest))
+    return "\n".join(L).rstrip()
+
+
+def sync_decisions() -> str:
+    """重寫 DECISIONS.md 的一覽。一覽自己佔的行數會把後面的行號往下推，所以算到不再變為止。"""
+    f = ROOT / DECISIONS_FILE
+    if not f.exists():
+        return f"⚠️  找不到 {DECISIONS_FILE}，一覽未生成"
+    text = orig = f.read_text(encoding="utf-8")
+    for _ in range(4):
+        new, ok = write_auto_block(text, DECISIONS_BLOCK, render_decision_overview(text))
+        if not ok:
+            return f"⚠️  {DECISIONS_FILE} 沒有 AUTO:{DECISIONS_BLOCK} 標記，一覽未生成"
+        if new == text:
+            break
+        text = new
+    if text != orig:
+        f.write_text(text, encoding="utf-8")
+    return f"✅ {DECISIONS_FILE} ← AUTO:{DECISIONS_BLOCK}"
+
+
 def cmd_index() -> int:
     """把 AUTO 區塊寫進「含有該標記的」root 文件——標記在哪，內容就生成到哪。"""
     docs = collect_docs()
@@ -381,6 +506,7 @@ def cmd_index() -> int:
     for bname in blocks:
         if bname not in written:
             print(f"⚠️  沒有任何 root 文件含有 AUTO:{bname} 標記，該區塊未生成")
+    print(sync_decisions())  # DECISIONS.md 開頭的一覽（行號取決於檔案本身，另外處理）
     for line in ds.sync():  # 設計系統 bundle.css 的 AUTO 區塊
         print(line)
     print(f"— 掃描 {len(docs)} 份文件 —")
@@ -500,6 +626,21 @@ def cmd_check() -> int:
         if key in seen_slugs:
             errors.append(f"{d.rel}：`slug` 跟 {seen_slugs[key]} 重複 → `{slug}`")
         seen_slugs[key] = d.rel
+
+    # 4d. DECISIONS.md：一覽從標題產生，所以編號不能重複、標記不能不見
+    dec = ROOT / DECISIONS_FILE
+    if dec.exists():
+        dec_text = dec.read_text(encoding="utf-8")
+        entries, _ = parse_decisions(dec_text)
+        seen_ids: dict[str, int] = {}
+        for e in entries:
+            if e["id"] in seen_ids:
+                errors.append(f"{DECISIONS_FILE}：編號 {e['id']} 重複（第 {seen_ids[e['id']]} 行與第 {e['start']} 行）")
+            seen_ids[e["id"]] = e["start"]
+            if e["id"].startswith("D") and e["status"] == "—":
+                warns.append(f"{DECISIONS_FILE}：{e['id']} 標題下一行沒有 `**狀態**：`，一覽標不出狀態")
+        if f"<!-- AUTO:{DECISIONS_BLOCK}:start -->" not in dec_text:
+            errors.append(f"{DECISIONS_FILE}：開頭的一覽標記（AUTO:{DECISIONS_BLOCK}）不見了")
 
     # 5. 設計系統（output/design-system/）：token、預設值、元件說明與預覽
     ds_errors, ds_warns = ds.check()
