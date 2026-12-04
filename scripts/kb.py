@@ -377,7 +377,8 @@ def _short_status(raw: str) -> str:
     while PAREN_RE.search(s):
         s = PAREN_RE.sub("", s)
     parts = [x.strip() for x in s.split("｜")]
-    return "｜".join(x for x in parts if x and "：" not in x)
+    # 第一段就是狀態，照留（例如「傾向：…」）；後面帶冒號的是附註（例如「同日修訂：…」），不列
+    return "｜".join(x for i, x in enumerate(parts) if x and (i == 0 or "：" not in x))
 
 
 def parse_decisions(text: str) -> tuple[list[dict], list[dict]]:
