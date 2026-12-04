@@ -283,3 +283,53 @@ sup.fnref a {
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
 }
+
+/* 論點頁（證據帳本）：scripts/site.py 的 thesis_page_html。
+   綠只給支持（同論點清單的 chip-support）、實心黑給挑戰、虛線給只能借機制；其他沿用網站的灰階。頁面本身是白底，裡面的區塊用頁面底色（ground）分開。 */
+.prose > .ledger { max-width: none; }
+.ledger > * { max-width: var(--measure); }
+.ledger > .tally, .ledger > .four, .ledger > .ev { max-width: none; }
+.ledger-pre { font-size: 14px; color: var(--ink-3); margin: 0 0 8px; }
+.ledger-src { font-size: 15px; color: var(--ink-2); }
+.ledger-find { font-size: clamp(19px, 2.2vw, 22px); font-weight: 700; line-height: 1.4; margin: 16px 0 0; }
+.ledger-sub { color: var(--ink-2); font-size: 15px; }
+.ledger-foot { margin-top: 2.5em; padding-top: 12px; border-top: 1px solid var(--line); font-size: 15px; color: var(--ink-3); }
+.tally { display: flex; flex-wrap: wrap; gap: 20px 32px; align-items: flex-end; margin: 20px 0 8px; padding: 20px; background: var(--ground); border-radius: var(--radius-lg); }
+.grp { display: flex; flex-direction: column; gap: 8px; }
+.marks { display: flex; flex-wrap: wrap; gap: 6px; }
+.mk { width: 86px; height: 86px; border-radius: var(--radius-md); display: flex; flex-direction: column; justify-content: space-between; padding: 7px; text-decoration: none; font-size: 13px; line-height: 1.25; font-weight: 700; }
+.mk span { overflow-wrap: anywhere; }
+.mk i { font-style: normal; font-weight: 400; font-size: 13px; }
+.mk.s { background: var(--action); color: var(--action-fg); }
+.mk.c { background: var(--ink); color: var(--surface); }
+.mk.b { border: 2px dashed var(--ink-3); color: var(--ink-2); }
+.mk:hover, .mk:focus-visible { outline: 3px solid var(--action-ink); outline-offset: 2px; }
+.gl { margin: 0; font-size: 15px; color: var(--ink-2); }
+.gl b { font-size: 28px; color: var(--ink); margin-right: 4px; font-variant-numeric: tabular-nums; }
+.four { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.four .q { background: var(--ground); border-radius: var(--radius-lg); padding: 16px 20px; }
+.four .q h3 { margin: 0 0 6px; font-size: 16px; font-weight: 800; }
+.four .q p { margin: 0; }
+.four .q .refs { margin-top: 10px; font-size: 15px; color: var(--ink-3); }
+.ev { background: var(--ground); border-radius: var(--radius-md); margin: 0 0 8px; }
+.ev summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; padding: 14px 16px; align-items: baseline; }
+.ev summary::-webkit-details-marker { display: none; }
+.ev[open] summary { border-bottom: 1px solid var(--line); }
+.ev:target { outline: 3px solid var(--action-ink); }
+.ev .tag { grid-row: span 2; font-size: 14px; font-weight: 700; padding: 2px 10px; border-radius: var(--radius-pill); white-space: nowrap; }
+.ev .tag.s { background: var(--action); color: var(--action-fg); }
+.ev .tag.c { background: var(--ink); color: var(--surface); }
+.ev .tag.b { border: 1.5px dashed var(--ink-3); color: var(--ink-2); }
+.ev .say { font-weight: 700; line-height: 1.45; }
+.ev .meta { font-size: 15px; color: var(--ink-3); }
+.ev .more { padding: 6px 16px 14px; font-size: 16px; color: var(--ink-2); }
+.ev .more p { margin: 8px 0; }
+.ev .more b { color: var(--ink); }
+.thesis-more { margin: 4px 0 0; font-size: 15px; }
+@media (max-width: 600px) {
+  .four { grid-template-columns: minmax(0, 1fr); }
+  .mk { width: 74px; height: 74px; font-size: 13px; }
+  .tally { padding: 16px; }
+  .ev .tag { grid-row: auto; justify-self: start; }
+  .ev summary { grid-template-columns: minmax(0, 1fr); }
+}
