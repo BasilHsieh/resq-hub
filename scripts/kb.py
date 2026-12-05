@@ -9,6 +9,7 @@
 設計原則：所有索引資料的唯一真相是各文件的 frontmatter 與 `## 關聯` 區塊。
 INDEX.md 的表格是生成物，不要手改（改了會被覆蓋）。
 DECISIONS.md 開頭的一覽也是生成物：唯一真相是每一條的標題與它的「狀態」欄。
+knowledge/研究方向.md 論點看板的證據帳本也是生成物：唯一真相是各篇筆記的「## 證據列」表。
 """
 from __future__ import annotations
 
@@ -481,6 +482,187 @@ def sync_decisions() -> str:
     return f"✅ {DECISIONS_FILE} ← AUTO:{DECISIONS_BLOCK}"
 
 
+# --------------------------------------------------------------------------
+# 證據帳本（D-20 的 2026-12-05 補）
+#   研究累積的單位是「一條一條的證據」，不是一題一篇筆記。每一列寫在它出自的
+#   那篇筆記裡（`## 證據列` 一節、固定欄位的表），筆記改了證據列就在旁邊，
+#   不會各改各的。這裡負責收集，產生研究方向.md 論點看板上每條論點的
+#   兩個 AUTO 區塊：`thesis-N-summary`（一行：幾列、支持幾列、挑戰幾列、最強哪一種）
+#   與 `thesis-N-evidence`（證據清單）。四句狀態是人寫的，不在 AUTO 區塊裡。
+# --------------------------------------------------------------------------
+THESES_FILE = "knowledge/研究方向.md"
+EVID_HEADING = "證據列"
+EVID_COLUMNS = ["編號", "論點", "方向", "類型", "讀到", "說了什麼", "哪裡的誰", "原句與出處"]
+EVID_DIRECTIONS = ["支持", "挑戰", "只能借機制"]
+# 由強到弱（研究方向.md 第三節「證據的強度」）
+EVID_TYPES = ["統計", "研究", "檢討", "官方", "報導", "自述", "推論"]
+EVID_READ = ["全文", "相關段落", "摘要", "二手", "親身", "不適用"]
+EVID_ID_RE = re.compile(r"^[^\s\-]+-\d+$")
+THESIS_HEAD_RE = re.compile(r"^### 論點 (\d+)：", re.M)
+# 四句狀態：`- **成立的時候**：……〔列：擠爆-1、擠爆-3〕`
+FOUR_LINES = ["成立的時候", "不成立的時候", "多有把握", "最便宜的下一步"]
+ROWREF_RE = re.compile(r"〔列：([^〕]+)〕")
+
+
+def _split_cells(line: str) -> list[str]:
+    return [c.strip() for c in line.strip().strip("|").split("|")]
+
+
+def parse_evidence(docs: list[Doc]) -> tuple[list[dict], list[str]]:
+    """收集所有 knowledge/ 筆記的證據列。回傳 (rows, errors)。"""
+    rows: list[dict] = []
+    errors: list[str] = []
+    sec_re = re.compile(rf"^##\s*{EVID_HEADING}\s*$([\s\S]*?)(?=^##\s|\Z)", re.M)
+    for d in docs:
+        if not d.rel.startswith("knowledge/"):
+            continue
+        m = sec_re.search(d.text)
+        if not m:
+            continue
+        lines = [l for l in m.group(1).splitlines() if l.strip().startswith("|")]
+        if not lines:
+            errors.append(f"{d.rel}：有「## {EVID_HEADING}」但沒有表格")
+            continue
+        header = _split_cells(lines[0])
+        if header != EVID_COLUMNS:
+            errors.append(f"{d.rel}：證據列的表頭要是 {' | '.join(EVID_COLUMNS)}")
+            continue
+        for i, line in enumerate(lines[2:], start=1):
+            cells = _split_cells(line)
+            where = f"{d.rel} 證據列第 {i} 列"
+            if len(cells) != len(EVID_COLUMNS):
+                errors.append(f"{where}：欄位數 {len(cells)}，要 {len(EVID_COLUMNS)} 欄（內容裡不能有 |）")
+                continue
+            r = dict(zip(EVID_COLUMNS, cells))
+            r["doc"] = d.rel
+            for col in EVID_COLUMNS:
+                if not r[col] or r[col] in ("—", "-"):
+                    errors.append(f"{where}：缺「{col}」")
+            if r["編號"] and not EVID_ID_RE.match(r["編號"]):
+                errors.append(f"{where}：編號 `{r['編號']}` 要寫成「簡稱-數字」，例如 擠爆-1")
+            theses = [t.strip() for t in re.split(r"[、,，]", r["論點"]) if t.strip()]
+            if any(not t.isdigit() for t in theses):
+                errors.append(f"{where}：「論點」只能寫論點的號碼（多條用、隔開）→ `{r['論點']}`")
+                theses = [t for t in theses if t.isdigit()]
+            r["theses"] = [int(t) for t in theses]
+            if r["方向"] and r["方向"] not in EVID_DIRECTIONS:
+                errors.append(f"{where}：方向 `{r['方向']}` 不合法（可用 {'／'.join(EVID_DIRECTIONS)}）")
+            types = [t.strip() for t in r["類型"].split("、") if t.strip()]
+            bad = [t for t in types if t not in EVID_TYPES]
+            if bad:
+                errors.append(f"{where}：類型 `{'、'.join(bad)}` 不合法（可用 {'／'.join(EVID_TYPES)}）")
+            r["types"] = [t for t in types if t in EVID_TYPES]
+            if r["讀到"] and r["讀到"] not in EVID_READ:
+                errors.append(f"{where}：讀到 `{r['讀到']}` 不合法（可用 {'／'.join(EVID_READ)}）")
+            rows.append(r)
+    seen: dict[str, str] = {}
+    for r in rows:
+        if r["編號"] in seen:
+            errors.append(f"證據列編號 `{r['編號']}` 重複（{seen[r['編號']]} 與 {r['doc']}）")
+        seen[r["編號"]] = r["doc"]
+    return rows, errors
+
+
+def thesis_numbers() -> set[int]:
+    f = ROOT / THESES_FILE
+    if not f.exists():
+        return set()
+    return {int(n) for n in THESIS_HEAD_RE.findall(f.read_text(encoding="utf-8"))}
+
+
+def _strongest(rows: list[dict]) -> str:
+    idx = [EVID_TYPES.index(t) for r in rows for t in r["types"]]
+    return f"〔{EVID_TYPES[min(idx)]}〕" if idx else "—"
+
+
+def render_thesis_summary(n: int, rows: list[dict]) -> str:
+    mine = [r for r in rows if n in r["theses"]]
+    if not mine:
+        return "**帳本**：還沒有證據列。"
+    parts = []
+    for direction in EVID_DIRECTIONS:
+        sub = [r for r in mine if r["方向"] == direction]
+        if sub:
+            parts.append(f"{direction} {len(sub)}（最強{_strongest(sub)}）")
+    return f"**帳本**：{len(mine)} 列——" + "、".join(parts) + "。（程式從證據列算的，不要手改）"
+
+
+def render_thesis_evidence(n: int, rows: list[dict]) -> str:
+    mine = [r for r in rows if n in r["theses"]]
+    if not mine:
+        return "（還沒有證據列。）"
+    def key(r: dict) -> tuple:
+        strength = min((EVID_TYPES.index(t) for t in r["types"]), default=len(EVID_TYPES))
+        return (EVID_DIRECTIONS.index(r["方向"]) if r["方向"] in EVID_DIRECTIONS else 9, strength, r["編號"])
+    out = []
+    for r in sorted(mine, key=key):
+        link = Path(r["doc"]).relative_to("knowledge").as_posix()
+        types = "".join(f"〔{t}〕" for t in r["types"])
+        out.append(
+            f"- **{r['方向']}**{types} {r['說了什麼']} —— {r['哪裡的誰']}"
+            f"（[{r['編號']}]({link}#{EVID_HEADING})）"
+        )
+    return "\n".join(out)
+
+
+def sync_theses(rows: list[dict]) -> list[str]:
+    """把每條論點的兩個 AUTO 區塊寫進研究方向.md；標記在哪條論點下，就生成到哪。"""
+    f = ROOT / THESES_FILE
+    if not f.exists():
+        return [f"⚠️  找不到 {THESES_FILE}，論點看板未生成"]
+    text = orig = f.read_text(encoding="utf-8")
+    msgs = []
+    for n in sorted(thesis_numbers()):
+        ok1 = ok2 = False
+        text, ok1 = write_auto_block(text, f"thesis-{n}-summary", render_thesis_summary(n, rows))
+        text, ok2 = write_auto_block(text, f"thesis-{n}-evidence", render_thesis_evidence(n, rows))
+        if ok1 or ok2:
+            msgs.append(f"✅ {THESES_FILE} ← 論點 {n} 的證據帳本")
+    if text != orig:
+        f.write_text(text, encoding="utf-8")
+    return msgs
+
+
+def check_evidence(docs: list[Doc]) -> tuple[list[str], list[str]]:
+    rows, errors = parse_evidence(docs)
+    warns: list[str] = []
+    known = thesis_numbers()
+    f = ROOT / THESES_FILE
+    text = f.read_text(encoding="utf-8") if f.exists() else ""
+    by_id = {r["編號"]: r for r in rows}
+    for r in rows:
+        for n in r["theses"]:
+            if n not in known:
+                errors.append(f"{r['doc']}：證據列 `{r['編號']}` 指到不存在的論點 {n}")
+    for n in sorted(known):
+        has_block = f"<!-- AUTO:thesis-{n}-evidence:start -->" in text
+        cnt = sum(1 for r in rows if n in r["theses"])
+        if not has_block:
+            if cnt:
+                warns.append(f"{THESES_FILE}：論點 {n} 有 {cnt} 列證據，但看板上還沒轉成新格式（沒有 AUTO:thesis-{n}-evidence），這幾列不會顯示")
+            continue
+        if f"<!-- AUTO:thesis-{n}-summary:start -->" not in text:
+            errors.append(f"{THESES_FILE}：論點 {n} 有證據清單、沒有帳本那一行（AUTO:thesis-{n}-summary）")
+        # 四句狀態：人寫的，但每一句都要連得回這條論點底下的證據列
+        m = re.search(rf"^### 論點 {n}：[^\n]*\n([\s\S]*?)(?=^### |^## |\Z)", text, re.M)
+        body = m.group(1) if m else ""
+        for label in FOUR_LINES:
+            lm = re.search(rf"^- \*\*{label}\*\*：(.+)$", body, re.M)
+            if not lm:
+                errors.append(f"{THESES_FILE}：論點 {n} 轉成新格式了，但缺四句狀態的「{label}」")
+                continue
+            refs = ROWREF_RE.findall(lm.group(1))
+            if not refs:
+                errors.append(f"{THESES_FILE}：論點 {n} 的「{label}」沒有〔列：…〕——每一句都要連得回證據列")
+            for ref in refs:
+                for rid in (x.strip() for x in re.split(r"[、,，]", ref) if x.strip()):
+                    if rid not in by_id:
+                        errors.append(f"{THESES_FILE}：論點 {n} 的「{label}」連到不存在的證據列 `{rid}`")
+                    elif n not in by_id[rid]["theses"]:
+                        errors.append(f"{THESES_FILE}：論點 {n} 的「{label}」連到 `{rid}`，但那一列沒有標論點 {n}")
+    return errors, warns
+
+
 def cmd_index() -> int:
     """把 AUTO 區塊寫進「含有該標記的」root 文件——標記在哪，內容就生成到哪。"""
     docs = collect_docs()
@@ -508,6 +690,8 @@ def cmd_index() -> int:
         if bname not in written:
             print(f"⚠️  沒有任何 root 文件含有 AUTO:{bname} 標記，該區塊未生成")
     print(sync_decisions())  # DECISIONS.md 開頭的一覽（行號取決於檔案本身，另外處理）
+    for line in sync_theses(parse_evidence(docs)[0]):  # 論點看板的證據帳本
+        print(line)
     for line in ds.sync():  # 設計系統 bundle.css 的 AUTO 區塊
         print(line)
     print(f"— 掃描 {len(docs)} 份文件 —")
@@ -642,6 +826,11 @@ def cmd_check() -> int:
                 warns.append(f"{DECISIONS_FILE}：{e['id']} 標題下一行沒有 `**狀態**：`，一覽標不出狀態")
         if f"<!-- AUTO:{DECISIONS_BLOCK}:start -->" not in dec_text:
             errors.append(f"{DECISIONS_FILE}：開頭的一覽標記（AUTO:{DECISIONS_BLOCK}）不見了")
+
+    # 4e. 證據帳本：證據列的欄位、指到的論點、四句狀態連得回證據列
+    ev_errors, ev_warns = check_evidence(docs)
+    errors += ev_errors
+    warns += ev_warns
 
     # 5. 設計系統（output/design-system/）：token、預設值、元件說明與預覽
     ds_errors, ds_warns = ds.check()
