@@ -556,7 +556,7 @@ LEDGER_KIND = {"支持": "s", "挑戰": "c", "只能借機制": "b"}
 
 def ledger_theses() -> dict:
     """{論點號碼: {claim, src, four, rows}}，只收轉成新格式的論點。"""
-    rows, errors = kb.parse_evidence(kb.collect_docs())
+    rows, _, errors = kb.admitted_evidence(kb.collect_docs())  # 卡關研究的列不上論點頁（D-20 的 2026-12-06 補）
     if errors:
         return {}
     text = (ROOT / kb.THESES_FILE).read_text(encoding="utf-8")

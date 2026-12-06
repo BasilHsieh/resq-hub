@@ -54,6 +54,16 @@ show DECISIONS.md | sed -n '/^## 三、/,/^## 四、/p' | grep -m1 '下一個 se
 show DECISIONS.md | sed -n '/^## 三、/,/^## 四、/p' | grep -E '^[0-9]+\. \[ \]' | cutline 150
 echo "-- 1f DECISIONS 一覽裡標了「待 Basil」的"
 show DECISIONS.md | sed -n '/AUTO:decision-overview:start/,/AUTO:decision-overview:end/p' | grep '^|' | grep '待 Basil' | awk -F'|' '{print $2 "｜" $3 "｜" $4}'
+echo "-- 1g 研究的品質與待修訂（kb.py status：卡關的研究、證據變了的頁、待修訂的旗子；D-20 的 2026-12-06 補）"
+# 一樣讀 GitHub 上的 main：把那一版的檔案解到暫存資料夾，用它自己的 kb.py 算；git 歷史借這個 repo 的
+KBTMP="$(mktemp -d)"
+if git archive "$REF" knowledge output scripts DECISIONS.md 2>/dev/null | tar -x -C "$KBTMP" 2>/dev/null \
+   && KBOUT="$(GIT_DIR="$(git rev-parse --absolute-git-dir)" GIT_WORK_TREE="$KBTMP" KB_GIT_REF="$REF" \
+      python3 "$KBTMP/scripts/kb.py" status 2>/dev/null)"; then echo "$KBOUT"
+else
+  echo "（main 上的 kb.py 還沒有 status 指令，或算不出來）"
+fi
+rm -rf "$KBTMP"
 
 [ "$MODE" = "short" ] && exit 0
 
