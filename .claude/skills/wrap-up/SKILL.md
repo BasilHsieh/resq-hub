@@ -37,7 +37,7 @@ git status --short && git diff --stat
 
 - 新文件放進 `knowledge/{context,framework,fieldwork,synthesis}/`，frontmatter 必須有 `tags` `date` `summary` `priority`；`context/` 另外必填 `citation`（完整可查證出處——`raw/` 不進 git，只寫路徑等於沒有出處）
 - `priority` 值：`high`（v1 必讀）／`normal`／`archive`（已被涵蓋）／`parked`（平行主題暫緩）
-- 既有文件的重大更新：在 frontmatter 加 `revision_pending:` 條列，說明**因為什麼**要修訂什麼，並寫出它關係到哪個決定的編號（D-XX 或 U-XX）——`kb.py` 照編號把旗子歸堆（清單在研究清單「待修訂的旗子」）。**收工時不關旗、不問 Basil 要不要處理**：只在他要動那一塊功能、或某條論點的四句變了方向時，用一頁討論單談（D-20 的 2026-12-06 補第 8 點）
+- 既有文件的重大更新：在 frontmatter 加 `revision_pending:` 條列，說明**因為什麼**要修訂什麼，並寫出它關係到哪個決定的編號（D-XX 或 U-XX）——`kb.py` 照編號把旗子歸堆（清單在研究清單「待修訂的旗子」）。**收工時不關旗、不問 Basil 要不要處理**：只在他要動那一塊功能、或某條論點的三段有一段變了方向時，用一頁討論單談（D-20 的 2026-12-06 補第 8 點）
 
 ### 3. 維護關聯（這步最容易被跳過，別跳）
 
