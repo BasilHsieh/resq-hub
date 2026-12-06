@@ -5,6 +5,10 @@
     python3 scripts/kb.py index    重新生成 INDEX.md 等檔的 AUTO 區塊（含 DECISIONS.md 開頭的一覽）
     python3 scripts/kb.py check    一致性檢查（有問題回傳非 0）
     python3 scripts/kb.py all      先 index 再 check
+    python3 scripts/kb.py spot [基準]  抽查：從這一批改到的研究筆記隨機抽一列證據（基準預設 origin/main）
+    python3 scripts/kb.py flags    待修訂的旗子照決定歸堆
+    python3 scripts/kb.py stale    哪些手冊與知識庫的頁「證據變了，待改寫」
+    python3 scripts/kb.py status   開工時的三行（start-work 的 status.sh 用）
 
 設計原則：所有索引資料的唯一真相是各文件的 frontmatter 與 `## 關聯` 區塊。
 INDEX.md 的表格是生成物，不要手改（改了會被覆蓋）。
@@ -13,8 +17,13 @@ knowledge/研究方向.md 論點看板的證據帳本也是生成物：唯一真
 """
 from __future__ import annotations
 
+import hashlib
+import os
+import random
 import re
+import subprocess
 import sys
+from collections import Counter
 from pathlib import Path
 
 import ds  # 同目錄：設計系統的 sync／check
@@ -624,7 +633,8 @@ def sync_theses(rows: list[dict]) -> list[str]:
 
 
 def check_evidence(docs: list[Doc]) -> tuple[list[str], list[str]]:
-    rows, errors = parse_evidence(docs)
+    admitted, rows, errors = admitted_evidence(docs)
+    admitted_ids = {r["編號"] for r in admitted}
     warns: list[str] = []
     known = thesis_numbers()
     f = ROOT / THESES_FILE
@@ -660,7 +670,355 @@ def check_evidence(docs: list[Doc]) -> tuple[list[str], list[str]]:
                         errors.append(f"{THESES_FILE}：論點 {n} 的「{label}」連到不存在的證據列 `{rid}`")
                     elif n not in by_id[rid]["theses"]:
                         errors.append(f"{THESES_FILE}：論點 {n} 的「{label}」連到 `{rid}`，但那一列沒有標論點 {n}")
+                    elif rid not in admitted_ids:
+                        errors.append(f"{THESES_FILE}：論點 {n} 的「{label}」連到 `{rid}`，但那篇研究卡關了（研究清單「卡在哪一關」），不能當證據")
     return errors, warns
+
+
+# --------------------------------------------------------------------------
+# 一份研究怎樣算合格：四關，收穫另外記（D-20 的 2026-12-06 補）
+#   記在研究筆記的 frontmatter：
+#     四關: [題目對準：過, 找得夠：沒過——次數到了, 引得對：過, 沒說大：過]
+#     收穫: 動了論點 4 的「多有把握」；手冊沒動
+#   放 frontmatter 不放正文：程式本來就讀 frontmatter，打開筆記第一眼就看得到，
+#   也不會跟正文的「怎麼找的」混在一起（那裡留細節，這裡只留結果）。
+#   每一關只有三種值：過／沒過（破折號後面寫卡在哪）／待核（還在核）。
+#   沒過或待核的筆記，證據列不收進論點看板（也不上網站的論點頁），列進研究清單的
+#   「卡在哪一關」。12/6 以前寫的筆記沒有逐關紀錄，標「舊制」照舊收，不回頭判。
+# --------------------------------------------------------------------------
+GATES = ["題目對準", "找得夠", "引得對", "沒說大"]
+GATE_KEY = "四關"
+HARVEST_KEY = "收穫"
+GATE_SINCE = "2026-12-06"  # 這天以後的研究筆記一定要記四關
+GATE_VALUES = ("過", "沒過", "待核")
+RESEARCH_LIST_FILE = "knowledge/研究清單.md"
+STUCK_BLOCK = "stuck-research"
+PILES_BLOCK = "revision-piles"
+
+
+def research_gate(d: Doc) -> dict:
+    """回傳 {mode, failed, errors, harvest}。
+
+    mode：不適用（不是研究筆記，例如 Basil 的田野觀察）／舊制／合格／卡關。
+    failed：[(關名, 卡在哪)]，卡關時才有。
+    """
+    out = {"mode": "不適用", "failed": [], "errors": [], "harvest": str(d.fm.get(HARVEST_KEY, "")).strip()}
+    if not d.rel.startswith("knowledge/context/"):
+        return out
+    raw = d.fm.get(GATE_KEY)
+    if not raw:
+        if str(d.fm.get("date", "")) >= GATE_SINCE and EVID_HEADING in d.text:
+            out["mode"] = "卡關"
+            out["failed"] = [("沒有紀錄", f"{GATE_SINCE} 以後的研究筆記要在 frontmatter 記 `{GATE_KEY}`")]
+            out["errors"].append(f"{d.rel}：{GATE_SINCE} 以後的研究筆記缺 `{GATE_KEY}`（四關各過了沒）")
+        else:
+            out["mode"] = "舊制"
+        return out
+    items = raw if isinstance(raw, list) else [raw]
+    seen: dict[str, tuple[str, str]] = {}
+    for it in items:
+        name, _, rest = str(it).partition("：")
+        name = name.strip()
+        val, _, why = rest.strip().partition("——")
+        val = val.strip()
+        if name not in GATES:
+            out["errors"].append(f"{d.rel}：`{GATE_KEY}` 裡的 `{name}` 不是四關之一（{'／'.join(GATES)}）")
+            continue
+        if val not in GATE_VALUES:
+            out["errors"].append(f"{d.rel}：`{GATE_KEY}` 的「{name}」只能寫 {'／'.join(GATE_VALUES)} → `{rest.strip()}`")
+            continue
+        if val == "沒過" and not why.strip():
+            out["errors"].append(f"{d.rel}：「{name}：沒過」要用破折號寫卡在哪，例如 `找得夠：沒過——次數到了`")
+        seen[name] = (val, why.strip())
+    for g in GATES:
+        if g not in seen:
+            out["errors"].append(f"{d.rel}：`{GATE_KEY}` 缺「{g}」")
+            seen[g] = ("待核", "沒有紀錄")
+    if not out["harvest"]:
+        out["errors"].append(f"{d.rel}：有 `{GATE_KEY}` 就要有 `{HARVEST_KEY}`（動了哪條論點、哪一頁，或寫「沒有」）")
+    out["failed"] = [(g, (v if v == "待核" else "") + (("——" if v == "待核" and w else "") + w if w else ""))
+                     for g, (v, w) in seen.items() if v != "過"]
+    out["mode"] = "卡關" if out["failed"] else "合格"
+    return out
+
+
+def admitted_evidence(docs: list[Doc]) -> tuple[list[dict], list[dict], list[str]]:
+    """回傳 (收進看板的列, 全部的列, 錯誤)。卡關筆記的列不收。"""
+    rows, errors = parse_evidence(docs)
+    stuck = {d.rel for d in docs if research_gate(d)["mode"] == "卡關"}
+    return [r for r in rows if r["doc"] not in stuck], rows, errors
+
+
+def render_stuck(docs: list[Doc]) -> str:
+    gates = [(d, research_gate(d)) for d in docs]
+    stuck = [(d, g) for d, g in gates if g["mode"] == "卡關"]
+    ok = [d for d, g in gates if g["mode"] == "合格"]
+    old = [d for d, g in gates if g["mode"] == "舊制"]
+    harvest = [d for d, g in gates if g["mode"] == "合格" and g["harvest"] and g["harvest"] != "沒有"]
+    L = [f"四關全過 {len(ok)} 份（其中有收穫 {len(harvest)} 份）；卡在某一關 {len(stuck)} 份；"
+         f"舊制 {len(old)} 份（{GATE_SINCE} 以前寫的，沒有逐關紀錄，照舊收）。（程式從各篇筆記的 frontmatter 算的，不要手改）", ""]
+    if not stuck:
+        L.append("（沒有卡關的研究。）")
+        return "\n".join(L)
+    L += ["| 研究筆記 | 卡在哪一關 | 收穫 |", "|---|---|---|"]
+    for d, g in stuck:
+        link = Path(d.rel).relative_to("knowledge").as_posix()
+        why = "；".join(f"{n}{('：' + w) if w else ''}" for n, w in g["failed"]).replace("|", "\\|")
+        L.append(f"| [{d.title}]({link}) | {why} | {(g['harvest'] or '—').replace('|', chr(92) + '|')} |")
+    return "\n".join(L)
+
+
+# --------------------------------------------------------------------------
+# 證據變了，待改寫（D-20 的 2026-12-06 補第 6、7 點）
+#   手冊與知識庫每一頁用 `sources` 列根據的研究筆記、用 `date` 記上次改寫的日子。
+#   拿那篇筆記「在那一天的版本」跟現在比：證據列被拿掉或改了、或正文有句子被改掉或刪掉，
+#   就是證據變了。只多出新的列或新的句子不算——決定寫的是「被改掉或改小」。
+#   比的時候不看 frontmatter 與「## 關聯」（那是記帳，不是證據）。
+#   草稿頁只是提醒；`status` 是「對外發布」的頁是錯誤，CI 會擋。
+#   需要 git 歷史（CI 的 checkout 要 fetch-depth: 0）；沒有歷史就跳過並提醒。
+# --------------------------------------------------------------------------
+GIT_REF = os.environ.get("KB_GIT_REF", "HEAD")
+_GIT_CACHE: dict[tuple, str | None] = {}
+
+
+def _git(*args: str) -> str | None:
+    key = tuple(args)
+    if key not in _GIT_CACHE:
+        try:
+            p = subprocess.run(["git", "-c", "core.quotepath=false", *args], cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
+            _GIT_CACHE[key] = p.stdout if p.returncode == 0 else None
+        except OSError:
+            _GIT_CACHE[key] = None
+    return _GIT_CACHE[key]
+
+
+def _evidence_rows_of(rel: str, text: str) -> dict[str, str]:
+    """{編號: 整列文字}——比對用，不檢查格式。"""
+    m = re.search(rf"^##\s*{EVID_HEADING}\s*$([\s\S]*?)(?=^##\s|\Z)", text, re.M)
+    if not m:
+        return {}
+    out = {}
+    for line in m.group(1).splitlines():
+        if not line.strip().startswith("|"):
+            continue
+        cells = _split_cells(line)
+        if cells and EVID_ID_RE.match(cells[0]):
+            out[cells[0]] = " | ".join(cells)
+    return out
+
+
+def _claim_lines(text: str) -> list[str]:
+    body = body_after_frontmatter(text)
+    body = re.sub(rf"^##\s*({EVID_HEADING}|關聯)\s*$[\s\S]*?(?=^##\s|\Z)", "", body, flags=re.M)
+    # 只剩分隔線、表格框線這種沒有字的行不算（例：證據列那一節前面的「---」）
+    return [re.sub(r"\s+", " ", l).strip() for l in body.splitlines() if re.search(r"\w", l)]
+
+
+def evidence_changes(docs: list[Doc]) -> tuple[list[dict], str | None]:
+    """回傳 ([{page, status, published, reasons}], 跳過的原因)。"""
+    if _git("rev-parse", "--is-inside-work-tree") is None:
+        return [], "不是 git 工作區"
+    if (_git("rev-parse", "--is-shallow-repository") or "").strip() == "true":
+        return [], "git 歷史是淺的（CI 的 checkout 要 fetch-depth: 0）"
+    out = []
+    for d in docs:
+        if not d.rel.startswith(SITE_PAGE_PREFIXES):
+            continue
+        date = str(d.fm.get("date", "")).strip()
+        if not re.match(r"^\d{4}-\d{2}-\d{2}$", date):
+            continue
+        srcs = d.fm.get("sources") or []
+        srcs = [srcs] if isinstance(srcs, str) else srcs
+        reasons = []
+        for s in srcs:
+            if not s.startswith("knowledge/") or not (ROOT / s).exists():
+                continue
+            sha = (_git("rev-list", "-1", f"--before={date} 23:59:59 +0800", GIT_REF, "--", s) or "").strip()
+            if not sha:
+                continue  # 那天這篇還不存在：頁面晚於筆記才可能引用，跳過
+            old = _git("show", f"{sha}:{s}")
+            if old is None:
+                continue
+            now = (ROOT / s).read_text(encoding="utf-8")
+            o_rows, n_rows = _evidence_rows_of(s, old), _evidence_rows_of(s, now)
+            gone = [i for i in o_rows if i not in n_rows]
+            changed = [i for i in o_rows if i in n_rows and o_rows[i] != n_rows[i]]
+            lost = Counter(_claim_lines(old)) - Counter(_claim_lines(now))
+            parts = []
+            if gone:
+                parts.append(f"證據列拿掉 {'、'.join(gone)}")
+            if changed:
+                parts.append(f"證據列改了 {'、'.join(changed)}")
+            if lost:
+                parts.append(f"正文有 {sum(lost.values())} 行被改掉或刪掉")
+            if parts:
+                reasons.append((s, "；".join(parts)))
+        if reasons:
+            status = str(d.fm.get("status", "")).strip()
+            out.append({"page": d.rel, "status": status, "published": "對外發布" in status, "reasons": reasons})
+    return out, None
+
+
+# --------------------------------------------------------------------------
+# 待修訂的旗子照決定歸堆（D-20 的 2026-12-06 補第 8 點）
+#   每一面旗（frontmatter `revision_pending` 的一項）照它提到的決定（D-XX、U-XX）歸堆；
+#   一面旗提到兩個決定，兩堆都列。歸不到的另列一堆。只歸堆：不關旗、不改旗子的文字。
+#   這張清單在 Basil 要動那一塊功能、或某條論點的四句變了方向時，拿來準備一頁的討論單。
+# --------------------------------------------------------------------------
+DEC_REF_RE = re.compile(r"(?<![A-Za-z0-9-])([DU]-\d+)")
+
+
+def revision_flags(docs: list[Doc]) -> list[dict]:
+    out = []
+    for d in docs:
+        rp = d.fm.get("revision_pending")
+        if not rp:
+            continue
+        for item in (rp if isinstance(rp, list) else [rp]):
+            out.append({"doc": d.rel, "text": str(item), "refs": sorted(set(DEC_REF_RE.findall(str(item))),
+                                                                       key=lambda x: (x[0], int(x[2:])))})
+    return out
+
+
+def revision_piles(docs: list[Doc]) -> list[tuple[str, list[dict]]]:
+    """[(決定編號或「歸不到」, [旗])]，大的在前；「歸不到」放最後。"""
+    piles: dict[str, list[dict]] = {}
+    for f in revision_flags(docs):
+        for ref in f["refs"] or ["歸不到"]:
+            piles.setdefault(ref, []).append(f)
+    named = sorted((k for k in piles if k != "歸不到"), key=lambda k: (-len(piles[k]), k[0], int(k[2:])))
+    return [(k, piles[k]) for k in named] + ([("歸不到", piles["歸不到"])] if "歸不到" in piles else [])
+
+
+def _decision_titles() -> dict[str, str]:
+    f = ROOT / DECISIONS_FILE
+    if not f.exists():
+        return {}
+    return {e["id"]: e["title"] for e in parse_decisions(f.read_text(encoding="utf-8"))[0]}
+
+
+def render_piles(docs: list[Doc]) -> str:
+    flags = revision_flags(docs)
+    piles = revision_piles(docs)
+    if not flags:
+        return "（沒有待修訂的旗子。）"
+    titles = _decision_titles()
+    n_docs = len({f["doc"] for f in flags})
+    L = [f"{len(flags)} 面旗、插在 {n_docs} 份文件上，照提到的決定分成 {len(piles)} 堆"
+         f"（一面旗提到兩個決定就兩堆都列）。只歸堆：旗子的文字與關不關，等 Basil 要動那一塊功能、"
+         f"或某條論點的四句變了方向時用一頁討論單談。（程式從各文件 frontmatter 的 `revision_pending` 產生，不要手改）", ""]
+    for key, fl in piles:
+        head = f"**{key}**　{titles.get(key, '（DECISIONS 裡找不到這個編號）')}" if key != "歸不到" \
+            else "**歸不到任何決定**（旗子裡沒寫 D-XX 或 U-XX）"
+        L.append(f"- {head}——{len(fl)} 面")
+        for f in fl:
+            link = Path(f["doc"]).relative_to("knowledge").as_posix() if f["doc"].startswith("knowledge/") \
+                else "../" + f["doc"]
+            snippet = re.sub(r"\s+", " ", f["text"])[:70].replace("[", "［").replace("]", "］")
+            L.append(f"  - [{Path(f['doc']).stem}]({link})：{snippet}…")
+    return "\n".join(L)
+
+
+def sync_research_list(docs: list[Doc]) -> list[str]:
+    f = ROOT / RESEARCH_LIST_FILE
+    if not f.exists():
+        return [f"⚠️  找不到 {RESEARCH_LIST_FILE}，卡關清單與旗子清單未生成"]
+    text = orig = f.read_text(encoding="utf-8")
+    msgs = []
+    for name, content in ((STUCK_BLOCK, render_stuck(docs)), (PILES_BLOCK, render_piles(docs))):
+        text, ok = write_auto_block(text, name, content)
+        msgs.append(f"✅ {RESEARCH_LIST_FILE} ← AUTO:{name}" if ok
+                    else f"⚠️  {RESEARCH_LIST_FILE} 沒有 AUTO:{name} 標記，未生成")
+    if text != orig:
+        f.write_text(text, encoding="utf-8")
+    return msgs
+
+
+# --------------------------------------------------------------------------
+# 抽查（D-20 的 2026-12-06 補第 4 點）：每批一句，由程式抽，不由 Claude 挑。
+#   這一批＝跟 base（預設 origin/main）比，改到或新增的研究筆記；先從這批新寫或改過的列裡抽，
+#   沒有才從這些筆記的全部列裡抽。種子是候選列的內容：同一批再跑一次抽到的是同一列，
+#   所以不能「抽到不喜歡的就重抽」；Basil 自己跑也會得到同一列。
+# --------------------------------------------------------------------------
+def cmd_spot(base: str = "origin/main") -> int:
+    changed = set()
+    for args in (("diff", "--name-only", f"{base}...HEAD", "--", "knowledge/"),
+                 ("diff", "--name-only", "HEAD", "--", "knowledge/"),
+                 ("ls-files", "--others", "--exclude-standard", "--", "knowledge/")):
+        out = _git(*args)
+        if out is None and args[0] == "diff" and "..." in args[2]:
+            print(f"❌ 找不到 {base}（先 git fetch，或指定別的基準：python3 scripts/kb.py spot <分支或 commit>）")
+            return 1
+        changed |= {l.strip() for l in (out or "").splitlines() if l.strip().endswith(".md")}
+    docs = [d for d in collect_docs() if d.rel in changed]
+    admitted, _, _ = admitted_evidence(collect_docs())
+    adm_ids = {r["編號"] for r in admitted}
+    rows = [r for r in parse_evidence(docs)[0] if r["編號"] in adm_ids or research_gate(
+        next(d for d in docs if d.rel == r["doc"]))["mode"] != "卡關"]
+    if not rows:
+        print(f"這一批（跟 {base} 比）沒有改到任何帶證據列的研究筆記，沒得抽。")
+        return 0
+    fresh = []
+    for r in rows:
+        old = _git("show", f"{base}:{r['doc']}")
+        before = _evidence_rows_of(r["doc"], old) if old else {}
+        if before.get(r["編號"]) != " | ".join(r[c] for c in EVID_COLUMNS):
+            fresh.append(r)
+    pool = fresh or rows
+    seed = hashlib.sha256("\n".join(sorted(f"{r['編號']}|{r['說了什麼']}|{r['原句與出處']}" for r in pool))
+                          .encode("utf-8")).hexdigest()
+    pick = random.Random(seed).choice(sorted(pool, key=lambda r: r["編號"]))
+    print(f"抽查：從這一批 {len(docs)} 份筆記、{len(pool)} 列{'新寫或改過的' if fresh else ''}證據裡抽一列"
+          f"（種子 {seed[:8]}，同一批再跑也是這一列）\n")
+    print(f"編號：{pick['編號']}（{pick['doc']}）")
+    print(f"我們寫的：{pick['說了什麼']}")
+    print(f"哪裡的誰：{pick['哪裡的誰']}")
+    print(f"原句與出處：{pick['原句與出處']}")
+    return 0
+
+
+def cmd_flags() -> int:
+    print(render_piles(collect_docs()))
+    return 0
+
+
+def cmd_stale() -> int:
+    ch, skip = evidence_changes(collect_docs())
+    if skip:
+        print(f"⚠️  跳過：{skip}")
+        return 0
+    if not ch:
+        print("沒有頁面的證據變了。")
+    for c in ch:
+        mark = "❌ 對外發布" if c["published"] else f"草稿（{c['status'] or '沒有 status'}）"
+        print(f"{c['page']}｜{mark}｜證據變了，待改寫")
+        for s, why in c["reasons"]:
+            print(f"   {s}：{why}")
+    return 0
+
+
+def cmd_status() -> int:
+    """開工時的三行（.claude/skills/start-work/status.sh 呼叫）。"""
+    docs = collect_docs()
+    gates = [research_gate(d) for d in docs]
+    stuck = sum(1 for g in gates if g["mode"] == "卡關")
+    ok = sum(1 for g in gates if g["mode"] == "合格")
+    print(f"研究卡在某一關：{stuck} 份（四關全過 {ok} 份；12/6 以前的舊制不算）"
+          + ("，清單在研究清單「卡在哪一關」" if stuck else ""))
+    ch, skip = evidence_changes(docs)
+    if skip:
+        print(f"證據變了、待改寫的頁：沒算（{skip}）")
+    else:
+        pub = sum(1 for c in ch if c["published"])
+        print(f"證據變了、待改寫的頁：{len(ch)} 頁" + (f"（其中對外發布 {pub} 頁，要當批改）" if pub else "")
+              + ("：" + "、".join(Path(c["page"]).stem for c in ch[:4]) if ch else ""))
+    flags = revision_flags(docs)
+    piles = revision_piles(docs)
+    top = [f"{k} {len(v)} 面" for k, v in piles if k != "歸不到"][:3]
+    rest = next((len(v) for k, v in piles if k == "歸不到"), 0)
+    print(f"待修訂的旗子：{len(flags)} 面、{len(piles)} 堆；最大的是 {'、'.join(top) or '—'}"
+          + (f"；歸不到決定的 {rest} 面" if rest else ""))
+    return 0
 
 
 def cmd_index() -> int:
@@ -690,7 +1048,9 @@ def cmd_index() -> int:
         if bname not in written:
             print(f"⚠️  沒有任何 root 文件含有 AUTO:{bname} 標記，該區塊未生成")
     print(sync_decisions())  # DECISIONS.md 開頭的一覽（行號取決於檔案本身，另外處理）
-    for line in sync_theses(parse_evidence(docs)[0]):  # 論點看板的證據帳本
+    for line in sync_theses(admitted_evidence(docs)[0]):  # 論點看板的證據帳本（卡關研究的列不收）
+        print(line)
+    for line in sync_research_list(docs):  # 研究清單：卡在哪一關、待修訂的旗子歸堆
         print(line)
     for line in ds.sync():  # 設計系統 bundle.css 的 AUTO 區塊
         print(line)
@@ -772,12 +1132,12 @@ def cmd_check() -> int:
             if not back:
                 warns.append(f"單向關聯：{d.rel} —{r['rel']}→ {tgt_rel}，但對方沒回指")
 
-    # 4. 未處理的 revision_pending
-    for d in docs:
-        rp = d.fm.get("revision_pending")
-        if rp:
-            n = len(rp) if isinstance(rp, list) else 1
-            warns.append(f"{d.rel}：有 {n} 筆未處理的 revision_pending")
+    # 4. 未處理的 revision_pending：照決定歸堆，清單在研究清單（D-20 的 2026-12-06 補第 8 點）。
+    #    不在每批問 Basil，所以這裡只提醒一行總數，不逐份列。
+    flags = revision_flags(docs)
+    if flags:
+        warns.append(f"待修訂的旗子 {len(flags)} 面、{len(revision_piles(docs))} 堆（清單在 {RESEARCH_LIST_FILE}「待修訂的旗子」，"
+                     f"`python3 scripts/kb.py flags` 也看得到）")
 
     # 4b. 給人看的研究成果（手冊、知識庫、面向工具的研究）：從研究筆記改寫，不另外維護。
     #     每一頁要用 frontmatter 的 `sources` 列出根據的研究筆記（repo 根目錄起算），
@@ -832,6 +1192,25 @@ def cmd_check() -> int:
     errors += ev_errors
     warns += ev_warns
 
+    # 4f. 四關：研究筆記的紀錄寫得對不對；卡關的列出來（不算錯誤——卡關是研究的結果，不是格式錯）
+    for d in docs:
+        g = research_gate(d)
+        if g["mode"] == "卡關" and not g["errors"]:
+            warns.append(f"{d.rel}：卡關（{'；'.join(n for n, _ in g['failed'])}），證據列不收進論點看板")
+        errors += g["errors"]
+
+    # 4g. 證據變了，待改寫：對外發布的頁是錯誤，草稿是提醒
+    changes, skip = evidence_changes(docs)
+    if skip:
+        warns.append(f"沒檢查「證據變了，待改寫」：{skip}")
+    for c in changes:
+        why = "；".join(f"{Path(s).stem}：{w}" for s, w in c["reasons"])
+        msg = f"{c['page']}：證據變了，待改寫——{why}"
+        if c["published"]:
+            errors.append(msg + "（這一頁對外發布中，要當批改寫）")
+        else:
+            warns.append(msg)
+
     # 5. 設計系統（output/design-system/）：token、預設值、元件說明與預覽
     ds_errors, ds_warns = ds.check()
     errors += [f"設計系統：{e}" for e in ds_errors]
@@ -851,6 +1230,14 @@ def main() -> int:
         return cmd_index()
     if cmd == "check":
         return cmd_check()
+    if cmd == "spot":
+        return cmd_spot(*sys.argv[2:3])
+    if cmd == "flags":
+        return cmd_flags()
+    if cmd == "stale":
+        return cmd_stale()
+    if cmd == "status":
+        return cmd_status()
     if cmd == "all":
         rc = cmd_index()
         print()

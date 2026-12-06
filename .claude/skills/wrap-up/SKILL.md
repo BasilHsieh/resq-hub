@@ -37,7 +37,7 @@ git status --short && git diff --stat
 
 - 新文件放進 `knowledge/{context,framework,fieldwork,synthesis}/`，frontmatter 必須有 `tags` `date` `summary` `priority`；`context/` 另外必填 `citation`（完整可查證出處——`raw/` 不進 git，只寫路徑等於沒有出處）
 - `priority` 值：`high`（v1 必讀）／`normal`／`archive`（已被涵蓋）／`parked`（平行主題暫緩）
-- 既有文件的重大更新：在 frontmatter 加 `revision_pending:` 條列，說明**因為什麼**要修訂什麼
+- 既有文件的重大更新：在 frontmatter 加 `revision_pending:` 條列，說明**因為什麼**要修訂什麼，並寫出它關係到哪個決定的編號（D-XX 或 U-XX）——`kb.py` 照編號把旗子歸堆（清單在研究清單「待修訂的旗子」）。**收工時不關旗、不問 Basil 要不要處理**：只在他要動那一塊功能、或某條論點的四句變了方向時，用一頁討論單談（D-20 的 2026-12-06 補第 8 點）
 
 ### 3. 維護關聯（這步最容易被跳過，別跳）
 
@@ -74,9 +74,9 @@ python3 scripts/kb.py all
 ```
 
 - 重新生成 `INDEX.md` 的三個 AUTO 區塊（**不要手改那些區塊**）
-- 檢查壞連結、缺 frontmatter、單向關聯、未處理的 `revision_pending`
+- 檢查壞連結、缺 frontmatter、單向關聯、研究筆記的四關紀錄；印出待修訂的旗子總數與「證據變了，待改寫」的頁（對外發布的頁證據變了是錯誤）
 
-**❌ 錯誤必須全部修掉。⚠️ 提醒要逐條看過**——有些是真問題（單向關聯、壞連結），有些是刻意保留的狀態（未處理的 revision_pending 是研究狀態，不是 bug）。
+**❌ 錯誤必須全部修掉。⚠️ 提醒要逐條看過**——有些是真問題（單向關聯、壞連結），有些是刻意保留的狀態（待修訂的旗子是研究狀態，不是 bug；草稿頁的「證據變了，待改寫」是提醒，等 Basil 開口或要發布前才改寫，不在收工時順手改）。
 
 同一份檢查在 CI 上會對每個 PR 再跑一次（`.github/workflows/kb-check.yml`），而且會驗證索引是最新的——**沒跑 `index` 就 commit，PR 會被擋下來**。
 
