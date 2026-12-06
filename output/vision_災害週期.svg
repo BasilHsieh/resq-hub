@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 470" role="img" aria-label="災害週期四段，放大應變與復原的接縫，ResQ Hub 做的是中間災區不危急、志工大量進場的那幾週">
+<rect width="960" height="470" fill="#ffffff"/><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g fill="none" stroke="currentColor" stroke-width="1.5" color="#141614" font-family="'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif">
+<!-- 上排：四段 -->
+<g stroke="none" fill="#eceeea"><rect x="20" y="40" width="200" height="56" rx="4"/><rect x="240" y="40" width="200" height="56" rx="4"/><rect x="520" y="40" width="200" height="56" rx="4"/><rect x="740" y="40" width="200" height="56" rx="4"/></g>
+<g stroke="none" fill="currentColor" font-size="20" font-weight="700" text-anchor="middle"><text x="120" y="75">減災</text><text x="340" y="75">整備</text><text x="620" y="75">應變</text><text x="840" y="75">復原</text></g>
+<g stroke="none" fill="#6b706a" font-size="13" text-anchor="middle"><text x="120" y="30">平時：讓災害少一點</text><text x="340" y="30">平時：準備好</text><text x="620" y="30">發生後：救命、維生</text><text x="840" y="30">之後：恢復、重建</text></g>
+<line x1="480" y1="22" x2="480" y2="112" stroke-width="3"/>
+<text x="480" y="128" stroke="none" fill="currentColor" font-size="14" font-weight="700" text-anchor="middle">災害發生</text>
+<path d="M840 100 C 840 150, 120 150, 120 100" stroke="#6b706a" stroke-dasharray="4 4" marker-end="url(#ar)"/>
+<text x="480" y="160" stroke="none" fill="#6b706a" font-size="13" text-anchor="middle">復原時一起做減災，再回到平時——所以叫「週期」</text>
+<!-- 放大框 -->
+<line x1="560" y1="96" x2="80" y2="200" stroke="#6b706a" stroke-dasharray="2 4"/>
+<line x1="900" y1="96" x2="900" y2="200" stroke="#6b706a" stroke-dasharray="2 4"/>
+<!-- 下排：放大的時間軸 -->
+<rect x="80" y="210" width="210" height="80" fill="#eceeea" stroke="none"/>
+<rect x="290" y="210" width="330" height="80" fill="#b9e6a3" stroke="none"/>
+<rect x="620" y="210" width="280" height="80" fill="#eceeea" stroke="none"/>
+<line x1="80" y1="300" x2="900" y2="300" marker-end="url(#ar)"/>
+<g stroke-width="1.5"><line x1="80" y1="295" x2="80" y2="306"/><line x1="290" y1="295" x2="290" y2="306"/><line x1="620" y1="295" x2="620" y2="306"/><line x1="760" y1="295" x2="760" y2="306"/></g>
+<g stroke="none" fill="#6b706a" font-size="13" text-anchor="middle"><text x="80" y="324">災後 0</text><text x="290" y="324">約第 3 天</text><text x="620" y="324">約第 3 週</text><text x="760" y="324">約 1 個月</text><text x="880" y="324">數年</text></g>
+<g stroke="none" fill="currentColor" text-anchor="middle">
+<text x="185" y="242" font-size="16" font-weight="700">急性搜救</text><text x="185" y="264" font-size="13">不做</text><text x="185" y="282" font-size="12" fill="#6b706a">要統一指揮</text>
+<text x="455" y="242" font-size="18" font-weight="900">清淤期：志工大量進場</text><text x="455" y="266" font-size="14" font-weight="700">ResQ Hub 做這段</text><text x="455" y="284" font-size="12">哪戶還沒人去過，大家都看得到</text>
+<text x="760" y="242" font-size="16" font-weight="700">長期重建</text><text x="760" y="264" font-size="13">不做</text><text x="760" y="282" font-size="12" fill="#6b706a">社工、組織的主場</text>
+</g>
+<!-- 官方分段對照 -->
+<rect x="80" y="350" width="460" height="26" fill="none" stroke="#6b706a"/>
+<rect x="400" y="388" width="500" height="26" fill="none" stroke="#6b706a"/>
+<g stroke="none" fill="#6b706a" font-size="13"><text x="90" y="368">官方「應變」：應變中心開著、救命優先</text><text x="410" y="406">官方「復原」：恢復生活、重建</text></g>
+<path d="M400 350 L540 350 L540 414 L400 414 Z" fill="#e8590c" fill-opacity=".12" stroke="none"/>
+<text x="470" y="440" stroke="none" fill="#e8590c" font-size="13" font-weight="700" text-anchor="middle">接縫：兩段疊在一起，誰都不當主場</text>
+<!-- 整備裡的兩件小事 -->
+<g stroke="none" fill="currentColor" font-size="12" text-anchor="middle"><text x="340" y="112">＋出發前的手冊</text></g>
+</g>
+</svg>
