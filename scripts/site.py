@@ -406,12 +406,12 @@ def parse_theses() -> list[dict]:
         body = m.group(3)
         ledger = re.search(r"\*\*帳本\*\*：.*?——(.+)$", body, re.M)
         if ledger:
-            # 新格式（D-20 的 2026-12-05 補）：狀態從證據帳本算，說明取「多有把握」那一句
+            # 新格式（D-20 的 2026-12-05 補）：狀態從證據帳本算，說明取「支持還是反駁」的第一句（2026-12-06 補（續））
             cnt = lambda d: int((re.search(rf"{d} (\d+)", ledger.group(1)) or [0, 0])[1])
             s, c = cnt("支持"), cnt("挑戰")
             key = "兩邊都有" if s and c else "有支持" if s else "有挑戰" if c else "還沒測"
-            sure = re.search(r"^- \*\*多有把握\*\*：(.+)$", body, re.M)
-            rest = re.sub(r"〔列：[^〕]*〕", "", sure.group(1)).strip() if sure else ""
+            sure = re.search(rf"^- \*\*{kb.STATUS_PARTS[1]}\*\*：(.+)$", body, re.M)
+            rest = re.sub(r"〔列：[^〕]*〕", "", sure.group(1)).split("。")[0].strip() + "。" if sure else ""
             out.append({"n": int(m.group(1)), "text": strip_md(m.group(2)), "state": key,
                         "detail": public_words(strip_md(rest))})
             continue
@@ -545,7 +545,8 @@ def status_html(d: dict, gh: str) -> str:
 
 # ---------------------------------------------------------------- 論點頁（證據帳本，D-20 的 2026-12-05 補）
 # 研究方向.md 是給 AI 讀的（編號、檢查用的連結）；這一頁是同一份證據列給人讀的版本：
-# 結論一句 → 每條證據一格的計數條 → 四句狀態（連到證據用地名、不用編號）→ 證據一條一行、點開看細節。
+# 一句數字 → 每條證據一格的計數條 → 三段（別的地方發生過類似的事嗎、支持還是反駁、別的角度）加「還沒找過的地方」
+# （連到證據用地名、不用編號；D-20 的 2026-12-06 補（續））→ 證據一條一行、點開看細節。
 # 只有看板上轉成新格式（有 AUTO:thesis-N-evidence）的論點才產生。內容是草稿，正式網站（--public）不放。
 LEDGER_TYPE_WORD = {"統計": "統計數字", "研究": "研究", "檢討": "事後檢討", "官方": "官方說法",
                     "報導": "新聞報導", "自述": "當事人說法", "推論": "我們的推論"}
@@ -555,7 +556,7 @@ LEDGER_KIND = {"支持": "s", "挑戰": "c", "只能借機制": "b"}
 
 
 def ledger_theses() -> dict:
-    """{論點號碼: {claim, src, four, rows}}，只收轉成新格式的論點。"""
+    """{論點號碼: {claim, src, parts, next, rows}}，只收轉成新格式的論點。"""
     rows, _, errors = kb.admitted_evidence(kb.collect_docs())  # 卡關研究的列不上論點頁（D-20 的 2026-12-06 補）
     if errors:
         return {}
@@ -566,16 +567,21 @@ def ledger_theses() -> dict:
         if f"<!-- AUTO:thesis-{n}-evidence:start -->" not in body:
             continue
         src = re.search(r"^- \*\*出處\*\*：(.+)$", body, re.M)
-        four = []
-        for label in kb.FOUR_LINES:
+        parts, nxt = [], ""
+        for label in kb.STATUS_LINES:
             lm = re.search(rf"^- \*\*{label}\*\*：(.+)$", body, re.M)
             if not lm:
                 continue
-            refs = [x.strip() for ref in kb.ROWREF_RE.findall(lm.group(1)) for x in re.split("[、,，]", ref)]
-            four.append((label, kb.ROWREF_RE.sub("", lm.group(1)).rstrip("。 ") + "。", refs))
+            refs = list(dict.fromkeys(x.strip() for ref in kb.ROWREF_RE.findall(lm.group(1)) for x in re.split("[、,，]", ref)))
+            words = kb.ROWREF_RE.sub("", lm.group(1)).rstrip("。 ") + "。"
+            if label == kb.STATUS_NEXT:
+                nxt = words
+            else:
+                parts.append((label, words, refs))
         mine = [r for r in rows if n in r["theses"]]
         mine.sort(key=lambda r: (list(LEDGER_KIND).index(r["方向"]), kb.EVID_TYPES.index(r["types"][0])))
-        out[n] = {"claim": strip_md(m.group(2)), "src": strip_md(src.group(1)) if src else "", "four": four, "rows": mine}
+        out[n] = {"claim": strip_md(m.group(2)), "src": strip_md(src.group(1)) if src else "",
+                  "parts": parts, "next": nxt, "rows": mine}
     return out
 
 
@@ -606,7 +612,6 @@ def thesis_page_html(n: int, t: dict) -> str:
     by_id = {r["編號"]: r for r in rows}
     hit = [r for r in rows if r["方向"] != "只能借機制"]
     borrow = [r for r in rows if r["方向"] == "只能借機制"]
-    sure = next((s for lab, s, _ in t["four"] if lab == "多有把握"), "").split("。")[0]
     groups = []
     for d, lab in (("支持", "支持"), ("挑戰", "挑戰"), ("只能借機制", "只能借機制：情況不一樣，只借它的道理")):
         sub = [r for r in rows if r["方向"] == d]
@@ -616,10 +621,19 @@ def thesis_page_html(n: int, t: dict) -> str:
             f'<a class="mk {LEDGER_KIND[d]}" href="#{ids[r["編號"]]}" title="{esc(_ev_plain(r["說了什麼"]))}">'
             f'<i>{LEDGER_TYPE_WORD[r["types"][0]]}</i><span>{esc(_ev_short(r))}</span></a>' for r in sub)
         groups.append(f'<div class="grp"><div class="marks">{marks}</div><p class="gl"><b>{len(sub)}</b> {lab}</p></div>')
+    def refs_html(refs: list[str]) -> str:
+        seen: dict[str, int] = {}
+        links = []
+        for x in (x for x in refs if x in by_id):
+            place = _ev_place(by_id[x])
+            seen[place] = seen.get(place, 0) + 1
+            word = place if seen[place] == 1 else f"{place}（另一則）"
+            links.append(f'<a href="#{ids[x]}">{esc(word)}</a>')
+        return f'<p class="refs">看證據：{"、".join(links)}</p>' if links else ""
     cells = "".join(
-        f'<div class="q"><h3>{esc(lab)}</h3><p>{esc(public_words(s))}</p><p class="refs">看證據：'
-        + "、".join(f'<a href="#{ids[x]}">{esc(_ev_place(by_id[x]))}</a>' for x in refs if x in by_id)
-        + "</p></div>" for lab, s, refs in t["four"])
+        f'<div class="q"><h3>{esc(lab)}{"？" if lab.endswith("嗎") else ""}</h3><p>{esc(public_words(s))}</p>{refs_html(refs)}</div>'
+        for lab, s, refs in t["parts"])
+    nxt = (f'<p class="ledger-next"><b>{kb.STATUS_NEXT}</b>：{esc(public_words(t["next"]))}</p>' if t["next"] else "")
 
     def row(r: dict) -> str:
         where = r["哪裡的誰"].split("；")
@@ -641,16 +655,17 @@ def thesis_page_html(n: int, t: dict) -> str:
 <p class="ledger-pre">論點 {n}・證據帳本</p>
 <h1>{esc(t["claim"])}</h1>
 <p class="ledger-src">這句是發起人的話{esc(_src_date(t["src"]))}，研究不改它。</p>
-<p class="ledger-find">把握{esc(sure)}：{len(rows)} 條證據裡，真的碰到這條的有 {len(hit)} 條。</p>
+<p class="ledger-find">{len(rows)} 條證據裡，真的碰到這條的有 {len(hit)} 條；其餘 {len(borrow)} 條情況不一樣，只借它的道理。</p>
 <div class="tally" aria-label="每條證據一格，照方向分三堆；點一格跳到那條證據">{"".join(groups)}</div>
-<h2>現在怎麼看</h2>
-<p class="ledger-sub">四句由 Claude 寫、另一個 AI 助手檢查過有沒有說大；每句都連得回下面的證據。</p>
-<div class="four">{cells}</div>
+<h2>世界上找到了什麼</h2>
+<p class="ledger-sub">研究是要知道別的地方有沒有發生過類似的事或研究，可以支持或反駁這句話，或給別的看事情的角度——不是證明它成立了沒。三段由 Claude 從下面的證據整理、另一個 AI 助手檢查過有沒有說大；每段都連得回下面的證據，括號裡是誰說的、多強。</p>
+<div class="three">{cells}</div>
+{nxt}
 <h2>真的碰到這條的（{len(hit)}）</h2>
 <p class="ledger-sub">點一條看哪裡不像光復、原句與出處。</p>
 {"".join(map(row, hit))}
 <h2>只能借機制（{len(borrow)}）</h2>
-<p class="ledger-sub">情況跟光復的志工不一樣，只能借「消息落後或出錯，很多人一起白跑」這類道理，不能算支持或挑戰。</p>
+<p class="ledger-sub">情況跟光復的志工不一樣（例如對象非去不可，或不是同一件事），只能借它的道理，不能算支持或挑戰；有用到的放在上面的「別的角度」。</p>
 {"".join(map(row, borrow))}
 <p class="ledger-foot">這一頁從各篇研究筆記裡的證據列自動產生，跟 GitHub 上的論點看板吃同一份資料。看板本身（knowledge/研究方向.md）是給 AI 讀的。</p>
 </div>'''

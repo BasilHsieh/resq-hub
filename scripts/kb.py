@@ -497,7 +497,7 @@ def sync_decisions() -> str:
 #   那篇筆記裡（`## 證據列` 一節、固定欄位的表），筆記改了證據列就在旁邊，
 #   不會各改各的。這裡負責收集，產生研究方向.md 論點看板上每條論點的
 #   兩個 AUTO 區塊：`thesis-N-summary`（一行：幾列、支持幾列、挑戰幾列、最強哪一種）
-#   與 `thesis-N-evidence`（證據清單）。四句狀態是人寫的，不在 AUTO 區塊裡。
+#   與 `thesis-N-evidence`（證據清單）。三段加一行是人寫的，不在 AUTO 區塊裡。
 # --------------------------------------------------------------------------
 THESES_FILE = "knowledge/研究方向.md"
 EVID_HEADING = "證據列"
@@ -508,8 +508,16 @@ EVID_TYPES = ["統計", "研究", "檢討", "官方", "報導", "自述", "推�
 EVID_READ = ["全文", "相關段落", "摘要", "二手", "親身", "不適用"]
 EVID_ID_RE = re.compile(r"^[^\s\-]+-\d+$")
 THESIS_HEAD_RE = re.compile(r"^### 論點 (\d+)：", re.M)
-# 四句狀態：`- **成立的時候**：……〔列：擠爆-1、擠爆-3〕`
-FOUR_LINES = ["成立的時候", "不成立的時候", "多有把握", "最便宜的下一步"]
+# 每條論點上面的三段加一行（D-20 的 2026-12-06 補（續），取代 12-05 的四句）：
+#   `- **別的地方發生過類似的事嗎**：……〔列：分布-1、戶級-1〕`
+#   研究是要知道世界上有沒有類似的事或研究，可以支持、反駁，或給別的角度——不是證明論點成立了沒。
+#   三段每一段都要〔列：…〕連得回證據列；「還沒找過的地方」只寫還能往哪裡找，列可有可無。
+#   前兩段不能連「只能借機制」的列（對象不像的放「別的角度」並寫明哪裡不像）；
+#   一列都沒有時，那一段以「還沒」開頭（例：「還沒找到」「還沒有一列碰到」），可以不連列。
+STATUS_PARTS = ["別的地方發生過類似的事嗎", "支持還是反駁", "別的角度"]
+STATUS_NEXT = "還沒找過的地方"
+STATUS_LINES = STATUS_PARTS + [STATUS_NEXT]
+STATUS_NO_BORROW = STATUS_PARTS[:2]
 ROWREF_RE = re.compile(r"〔列：([^〕]+)〕")
 
 
@@ -653,19 +661,24 @@ def check_evidence(docs: list[Doc]) -> tuple[list[str], list[str]]:
             continue
         if f"<!-- AUTO:thesis-{n}-summary:start -->" not in text:
             errors.append(f"{THESES_FILE}：論點 {n} 有證據清單、沒有帳本那一行（AUTO:thesis-{n}-summary）")
-        # 四句狀態：人寫的，但每一句都要連得回這條論點底下的證據列
+        # 三段加一行：人寫的，但每一段都要連得回這條論點底下的證據列
         m = re.search(rf"^### 論點 {n}：[^\n]*\n([\s\S]*?)(?=^### |^## |\Z)", text, re.M)
         body = m.group(1) if m else ""
-        for label in FOUR_LINES:
+        for old in ("成立的時候", "不成立的時候", "多有把握", "最便宜的下一步"):
+            if re.search(rf"^- \*\*{old}\*\*：", body, re.M):
+                errors.append(f"{THESES_FILE}：論點 {n} 還有舊的四句「{old}」——2026-12-06 起改成三段加一行（{'、'.join(STATUS_LINES)}）")
+        for label in STATUS_LINES:
             lm = re.search(rf"^- \*\*{label}\*\*：(.+)$", body, re.M)
             if not lm:
-                errors.append(f"{THESES_FILE}：論點 {n} 轉成新格式了，但缺四句狀態的「{label}」")
+                errors.append(f"{THESES_FILE}：論點 {n} 轉成新格式了，但缺「{label}」那一段")
                 continue
             refs = ROWREF_RE.findall(lm.group(1))
-            if not refs:
-                errors.append(f"{THESES_FILE}：論點 {n} 的「{label}」沒有〔列：…〕——每一句都要連得回證據列")
+            if not refs and label in STATUS_PARTS and not (label in STATUS_NO_BORROW and lm.group(1).startswith("還沒")):
+                errors.append(f"{THESES_FILE}：論點 {n} 的「{label}」沒有〔列：…〕——每一段都要連得回證據列")
             for ref in refs:
                 for rid in (x.strip() for x in re.split(r"[、,，]", ref) if x.strip()):
+                    if label in STATUS_NO_BORROW and rid in by_id and by_id[rid]["方向"] == "只能借機制":
+                        errors.append(f"{THESES_FILE}：論點 {n} 的「{label}」連到 `{rid}`，但那一列是「只能借機制」——對象不像的放「別的角度」，並寫明哪裡不像")
                     if rid not in by_id:
                         errors.append(f"{THESES_FILE}：論點 {n} 的「{label}」連到不存在的證據列 `{rid}`")
                     elif n not in by_id[rid]["theses"]:
@@ -679,7 +692,7 @@ def check_evidence(docs: list[Doc]) -> tuple[list[str], list[str]]:
 # 一份研究怎樣算合格：四關，收穫另外記（D-20 的 2026-12-06 補）
 #   記在研究筆記的 frontmatter：
 #     四關: [題目對準：過, 找得夠：沒過——次數到了, 引得對：過, 沒說大：過]
-#     收穫: 動了論點 4 的「多有把握」；手冊沒動
+#     收穫: 動了論點 4 的「支持還是反駁」；手冊沒動
 #   放 frontmatter 不放正文：程式本來就讀 frontmatter，打開筆記第一眼就看得到，
 #   也不會跟正文的「怎麼找的」混在一起（那裡留細節，這裡只留結果）。
 #   每一關只有三種值：過／沒過（破折號後面寫卡在哪）／待核（還在核）。
@@ -863,7 +876,7 @@ def evidence_changes(docs: list[Doc]) -> tuple[list[dict], str | None]:
 # 待修訂的旗子照決定歸堆（D-20 的 2026-12-06 補第 8 點）
 #   每一面旗（frontmatter `revision_pending` 的一項）照它提到的決定（D-XX、U-XX）歸堆；
 #   一面旗提到兩個決定，兩堆都列。歸不到的另列一堆。只歸堆：不關旗、不改旗子的文字。
-#   這張清單在 Basil 要動那一塊功能、或某條論點的四句變了方向時，拿來準備一頁的討論單。
+#   這張清單在 Basil 要動那一塊功能、或某條論點的三段有一段變了方向時，拿來準備一頁的討論單。
 # --------------------------------------------------------------------------
 DEC_REF_RE = re.compile(r"(?<![A-Za-z0-9-])([DU]-\d+)")
 
@@ -906,7 +919,7 @@ def render_piles(docs: list[Doc]) -> str:
     n_docs = len({f["doc"] for f in flags})
     L = [f"{len(flags)} 面旗、插在 {n_docs} 份文件上，照提到的決定分成 {len(piles)} 堆"
          f"（一面旗提到兩個決定就兩堆都列）。只歸堆：旗子的文字與關不關，等 Basil 要動那一塊功能、"
-         f"或某條論點的四句變了方向時用一頁討論單談。（程式從各文件 frontmatter 的 `revision_pending` 產生，不要手改）", ""]
+         f"或某條論點的三段有一段變了方向時用一頁討論單談。（程式從各文件 frontmatter 的 `revision_pending` 產生，不要手改）", ""]
     for key, fl in piles:
         head = f"**{key}**　{titles.get(key, '（DECISIONS 裡找不到這個編號）')}" if key != "歸不到" \
             else "**歸不到任何決定**（旗子裡沒寫 D-XX 或 U-XX）"
@@ -1187,7 +1200,7 @@ def cmd_check() -> int:
         if f"<!-- AUTO:{DECISIONS_BLOCK}:start -->" not in dec_text:
             errors.append(f"{DECISIONS_FILE}：開頭的一覽標記（AUTO:{DECISIONS_BLOCK}）不見了")
 
-    # 4e. 證據帳本：證據列的欄位、指到的論點、四句狀態連得回證據列
+    # 4e. 證據帳本：證據列的欄位、指到的論點、三段連得回證據列
     ev_errors, ev_warns = check_evidence(docs)
     errors += ev_errors
     warns += ev_warns
