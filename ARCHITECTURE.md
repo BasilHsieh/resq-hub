@@ -127,7 +127,7 @@ flowchart TB
         RP["PDF 與筆記原始檔"]
     end
 
-    subgraph CTX["📚 knowledge/context/ — 38 份文獻"]
+    subgraph CTX["📚 knowledge/context/ — 39 份文獻"]
         direction TB
         subgraph HIGH["⭐ 高度相關（v1 必讀）"]
             N3["光復家戶清淤官方進度_2025"]
@@ -146,15 +146,16 @@ flowchart TB
             N19["志工願不願意用協調工具_2026"]
             N21["戶級需求資料從哪來_2026"]
             N22["指揮控制與自組織_正反文獻_2026"]
-            N23["數位化平台論文_2019"]
-            N25["林萬億_想想花蓮_2025"]
-            N26["楊永年八八水災體系_2009"]
-            N27["災區物資過剩與分配做法_2026"]
-            N30["稀缺時公開與閘門_2026"]
-            N31["能登自粛與事前登錄_2026"]
-            N32["自發性志工研究全貌_2026"]
-            N35["鄭宇君社群媒體公民參與_2014"]
-            N37["馬太鞍溪實際使用工具盤點_2025"]
+            N23["捐血公開缺血與已足夠_2026"]
+            N24["數位化平台論文_2019"]
+            N26["林萬億_想想花蓮_2025"]
+            N27["楊永年八八水災體系_2009"]
+            N28["災區物資過剩與分配做法_2026"]
+            N31["稀缺時公開與閘門_2026"]
+            N32["能登自粛與事前登錄_2026"]
+            N33["自發性志工研究全貌_2026"]
+            N36["鄭宇君社群媒體公民參與_2014"]
+            N38["馬太鞍溪實際使用工具盤點_2025"]
         end
         subgraph MID["中度相關"]
             N1["NCDR脈絡與後續行動_2026"]
@@ -162,45 +163,45 @@ flowchart TB
             N11["大洋流車掃地圖_2026"]
             N15["強韌台灣計畫_2022"]
             N20["慈濟莫拉克教育援助志工_2013"]
-            N33["衛福部志工人力整合平台_2026"]
-            N36["鄭阡妤緊急應變制度_2014"]
-            N38["黃盈豪跨文化社工_2010"]
+            N34["衛福部志工人力整合平台_2026"]
+            N37["鄭阡妤緊急應變制度_2014"]
+            N39["黃盈豪跨文化社工_2010"]
         end
         subgraph LOW["歸檔"]
             N10["夏傳位空間正義_2022"]
-            N24["李臨鳳社政體系災害救助_2003"]
-            N29["王銘福派遣軍隊救援_2008"]
-            N34["謝志強災害防救法_2014"]
+            N25["李臨鳳社政體系災害救助_2003"]
+            N30["王銘福派遣軍隊救援_2008"]
+            N35["謝志強災害防救法_2014"]
         end
         subgraph PARK["⏸ 平行主題"]
-            N28["災害風險治理_平行主題stub"]
+            N29["災害風險治理_平行主題stub"]
         end
     end
 
     subgraph FW["🧭 knowledge/framework/ — 8 份"]
-        N42["介入窗口_時間軸"]
-        N43["使用者地圖 ⚠️"]
-        N44["問題地圖 ⚠️"]
-        N45["戰略定位 ⚠️"]
-        N46["散兵與組織的門檻辯論 ⚠️"]
-        N47["既有方案地圖"]
-        N48["設計原則 ⚠️"]
-        N49["資訊協作層_系統設計命題 ⚠️"]
+        N43["介入窗口_時間軸"]
+        N44["使用者地圖 ⚠️"]
+        N45["問題地圖 ⚠️"]
+        N46["戰略定位 ⚠️"]
+        N47["散兵與組織的門檻辯論 ⚠️"]
+        N48["既有方案地圖"]
+        N49["設計原則 ⚠️"]
+        N50["資訊協作層_系統設計命題 ⚠️"]
     end
 
     subgraph FLD["🥾 knowledge/fieldwork/ — 3 份"]
-        N39["馬太鞍溪觀察_basil_2026 ⚠️"]
-        N40["馬太鞍溪訪談題綱_情報志工_2026"]
-        N41["馬太鞍溪訪談題綱_物資_2026"]
+        N40["馬太鞍溪觀察_basil_2026 ⚠️"]
+        N41["馬太鞍溪訪談題綱_情報志工_2026"]
+        N42["馬太鞍溪訪談題綱_物資_2026"]
     end
 
     subgraph SYN["🔬 knowledge/synthesis/"]
-        N50["跨文件洞察"]
+        N51["跨文件洞察"]
     end
 
     subgraph OUT["📦 output/ + 決策"]
-        N68["vision ⚠️"]
-        N69["出處與著作權"]
+        N69["vision ⚠️"]
+        N70["出處與著作權"]
         PRD["prototype/ + spec/"]
         DEC["DECISIONS.md"]
     end
@@ -225,15 +226,15 @@ flowchart TB
     classDef fld fill:#fce7f3,stroke:#db2777
     classDef syn fill:#ede9fe,stroke:#7c3aed
     classDef out fill:#e0e7ff,stroke:#6366f1
-    class N42,N43,N44,N45,N46,N47,N48,N49 fw
-    class N39,N40,N41 fld
-    class N50 syn
-    class N68,N69 out
+    class N43,N44,N45,N46,N47,N48,N49,N50 fw
+    class N40,N41,N42 fld
+    class N51 syn
+    class N69,N70 out
     class PRD,DEC out
-    class N3,N4,N5,N6,N7,N8,N9,N12,N13,N14,N16,N17,N18,N19,N21,N22,N23,N25,N26,N27,N30,N31,N32,N35,N37 high
-    class N1,N2,N11,N15,N20,N33,N36,N38 mid
-    class N10,N24,N29,N34 low
-    class N28 low
+    class N3,N4,N5,N6,N7,N8,N9,N12,N13,N14,N16,N17,N18,N19,N21,N22,N23,N24,N26,N27,N28,N31,N32,N33,N36,N38 high
+    class N1,N2,N11,N15,N20,N34,N37,N39 mid
+    class N10,N25,N30,N35 low
+    class N29 low
 
     click N1 "knowledge/context/NCDR脈絡與後續行動_2026.md" "開啟原檔"
     click N2 "knowledge/context/光復交通中斷與管制_2025.md" "開啟原檔"
@@ -257,53 +258,54 @@ flowchart TB
     click N20 "knowledge/context/慈濟莫拉克教育援助志工_2013.md" "開啟原檔"
     click N21 "knowledge/context/戶級需求資料從哪來_2026.md" "開啟原檔"
     click N22 "knowledge/context/指揮控制與自組織_正反文獻_2026.md" "開啟原檔"
-    click N23 "knowledge/context/數位化平台論文_2019.md" "開啟原檔"
-    click N24 "knowledge/context/李臨鳳社政體系災害救助_2003.md" "開啟原檔"
-    click N25 "knowledge/context/林萬億_想想花蓮_2025.md" "開啟原檔"
-    click N26 "knowledge/context/楊永年八八水災體系_2009.md" "開啟原檔"
-    click N27 "knowledge/context/災區物資過剩與分配做法_2026.md" "開啟原檔"
-    click N28 "knowledge/context/災害風險治理_平行主題stub.md" "開啟原檔"
-    click N29 "knowledge/context/王銘福派遣軍隊救援_2008.md" "開啟原檔"
-    click N30 "knowledge/context/稀缺時公開與閘門_2026.md" "開啟原檔"
-    click N31 "knowledge/context/能登自粛與事前登錄_2026.md" "開啟原檔"
-    click N32 "knowledge/context/自發性志工研究全貌_2026.md" "開啟原檔"
-    click N33 "knowledge/context/衛福部志工人力整合平台_2026.md" "開啟原檔"
-    click N34 "knowledge/context/謝志強災害防救法_2014.md" "開啟原檔"
-    click N35 "knowledge/context/鄭宇君社群媒體公民參與_2014.md" "開啟原檔"
-    click N36 "knowledge/context/鄭阡妤緊急應變制度_2014.md" "開啟原檔"
-    click N37 "knowledge/context/馬太鞍溪實際使用工具盤點_2025.md" "開啟原檔"
-    click N38 "knowledge/context/黃盈豪跨文化社工_2010.md" "開啟原檔"
-    click N39 "knowledge/fieldwork/馬太鞍溪觀察_basil_2026.md" "開啟原檔"
-    click N40 "knowledge/fieldwork/馬太鞍溪訪談題綱_情報志工_2026.md" "開啟原檔"
-    click N41 "knowledge/fieldwork/馬太鞍溪訪談題綱_物資_2026.md" "開啟原檔"
-    click N42 "knowledge/framework/介入窗口_時間軸.md" "開啟原檔"
-    click N43 "knowledge/framework/使用者地圖.md" "開啟原檔"
-    click N44 "knowledge/framework/問題地圖.md" "開啟原檔"
-    click N45 "knowledge/framework/戰略定位.md" "開啟原檔"
-    click N46 "knowledge/framework/散兵與組織的門檻辯論.md" "開啟原檔"
-    click N47 "knowledge/framework/既有方案地圖.md" "開啟原檔"
-    click N48 "knowledge/framework/設計原則.md" "開啟原檔"
-    click N49 "knowledge/framework/資訊協作層_系統設計命題.md" "開啟原檔"
-    click N50 "knowledge/synthesis/跨文件洞察.md" "開啟原檔"
-    click N51 "knowledge/文獻處理進度.md" "開啟原檔"
-    click N52 "knowledge/案例比較表.md" "開啟原檔"
-    click N53 "knowledge/研究方向.md" "開啟原檔"
-    click N54 "knowledge/研究清單.md" "開啟原檔"
-    click N55 "output/handbook/出發前.md" "開啟原檔"
-    click N56 "output/knowledge/公開名單有什麼代價.md" "開啟原檔"
-    click N57 "output/knowledge/哪裡會沒人去.md" "開啟原檔"
-    click N58 "output/knowledge/大量志工湧入時會發生什麼.md" "開啟原檔"
-    click N59 "output/knowledge/志工的保險與安全.md" "開啟原檔"
-    click N60 "output/knowledge/我們的論點現在站在哪.md" "開啟原檔"
-    click N61 "output/knowledge/政府怎麼面對自發來的志工.md" "開啟原檔"
-    click N62 "output/knowledge/派工有沒有用.md" "開啟原檔"
-    click N63 "output/knowledge/研究怎麼做.md" "開啟原檔"
-    click N64 "output/spec/角色輪廓.md" "開啟原檔"
-    click N65 "output/spec/設計系統.md" "開啟原檔"
-    click N66 "output/spec/資料模型與狀態機.md" "開啟原檔"
-    click N67 "output/tool-research/可能可以怎麼做.md" "開啟原檔"
-    click N68 "output/vision.md" "開啟原檔"
-    click N69 "output/出處與著作權.md" "開啟原檔"
+    click N23 "knowledge/context/捐血公開缺血與已足夠_2026.md" "開啟原檔"
+    click N24 "knowledge/context/數位化平台論文_2019.md" "開啟原檔"
+    click N25 "knowledge/context/李臨鳳社政體系災害救助_2003.md" "開啟原檔"
+    click N26 "knowledge/context/林萬億_想想花蓮_2025.md" "開啟原檔"
+    click N27 "knowledge/context/楊永年八八水災體系_2009.md" "開啟原檔"
+    click N28 "knowledge/context/災區物資過剩與分配做法_2026.md" "開啟原檔"
+    click N29 "knowledge/context/災害風險治理_平行主題stub.md" "開啟原檔"
+    click N30 "knowledge/context/王銘福派遣軍隊救援_2008.md" "開啟原檔"
+    click N31 "knowledge/context/稀缺時公開與閘門_2026.md" "開啟原檔"
+    click N32 "knowledge/context/能登自粛與事前登錄_2026.md" "開啟原檔"
+    click N33 "knowledge/context/自發性志工研究全貌_2026.md" "開啟原檔"
+    click N34 "knowledge/context/衛福部志工人力整合平台_2026.md" "開啟原檔"
+    click N35 "knowledge/context/謝志強災害防救法_2014.md" "開啟原檔"
+    click N36 "knowledge/context/鄭宇君社群媒體公民參與_2014.md" "開啟原檔"
+    click N37 "knowledge/context/鄭阡妤緊急應變制度_2014.md" "開啟原檔"
+    click N38 "knowledge/context/馬太鞍溪實際使用工具盤點_2025.md" "開啟原檔"
+    click N39 "knowledge/context/黃盈豪跨文化社工_2010.md" "開啟原檔"
+    click N40 "knowledge/fieldwork/馬太鞍溪觀察_basil_2026.md" "開啟原檔"
+    click N41 "knowledge/fieldwork/馬太鞍溪訪談題綱_情報志工_2026.md" "開啟原檔"
+    click N42 "knowledge/fieldwork/馬太鞍溪訪談題綱_物資_2026.md" "開啟原檔"
+    click N43 "knowledge/framework/介入窗口_時間軸.md" "開啟原檔"
+    click N44 "knowledge/framework/使用者地圖.md" "開啟原檔"
+    click N45 "knowledge/framework/問題地圖.md" "開啟原檔"
+    click N46 "knowledge/framework/戰略定位.md" "開啟原檔"
+    click N47 "knowledge/framework/散兵與組織的門檻辯論.md" "開啟原檔"
+    click N48 "knowledge/framework/既有方案地圖.md" "開啟原檔"
+    click N49 "knowledge/framework/設計原則.md" "開啟原檔"
+    click N50 "knowledge/framework/資訊協作層_系統設計命題.md" "開啟原檔"
+    click N51 "knowledge/synthesis/跨文件洞察.md" "開啟原檔"
+    click N52 "knowledge/文獻處理進度.md" "開啟原檔"
+    click N53 "knowledge/案例比較表.md" "開啟原檔"
+    click N54 "knowledge/研究方向.md" "開啟原檔"
+    click N55 "knowledge/研究清單.md" "開啟原檔"
+    click N56 "output/handbook/出發前.md" "開啟原檔"
+    click N57 "output/knowledge/公開名單有什麼代價.md" "開啟原檔"
+    click N58 "output/knowledge/哪裡會沒人去.md" "開啟原檔"
+    click N59 "output/knowledge/大量志工湧入時會發生什麼.md" "開啟原檔"
+    click N60 "output/knowledge/志工的保險與安全.md" "開啟原檔"
+    click N61 "output/knowledge/我們的論點現在站在哪.md" "開啟原檔"
+    click N62 "output/knowledge/政府怎麼面對自發來的志工.md" "開啟原檔"
+    click N63 "output/knowledge/派工有沒有用.md" "開啟原檔"
+    click N64 "output/knowledge/研究怎麼做.md" "開啟原檔"
+    click N65 "output/spec/角色輪廓.md" "開啟原檔"
+    click N66 "output/spec/設計系統.md" "開啟原檔"
+    click N67 "output/spec/資料模型與狀態機.md" "開啟原檔"
+    click N68 "output/tool-research/可能可以怎麼做.md" "開啟原檔"
+    click N69 "output/vision.md" "開啟原檔"
+    click N70 "output/出處與著作權.md" "開啟原檔"
     click DEC "DECISIONS.md" "開啟原檔"
 ```
 <!-- AUTO:kb-map:end -->
