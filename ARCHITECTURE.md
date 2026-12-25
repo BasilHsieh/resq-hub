@@ -200,8 +200,8 @@ flowchart TB
     end
 
     subgraph OUT["📦 output/ + 決策"]
-        N69["vision ⚠️"]
-        N70["出處與著作權"]
+        N70["vision ⚠️"]
+        N71["出處與著作權"]
         PRD["prototype/ + spec/"]
         DEC["DECISIONS.md"]
     end
@@ -229,7 +229,7 @@ flowchart TB
     class N43,N44,N45,N46,N47,N48,N49,N50 fw
     class N40,N41,N42 fld
     class N51 syn
-    class N69,N70 out
+    class N70,N71 out
     class PRD,DEC out
     class N3,N4,N5,N6,N7,N8,N9,N12,N13,N14,N16,N17,N18,N19,N21,N22,N23,N24,N26,N27,N28,N31,N32,N33,N36,N38 high
     class N1,N2,N11,N15,N20,N34,N37,N39 mid
@@ -291,21 +291,22 @@ flowchart TB
     click N53 "knowledge/案例比較表.md" "開啟原檔"
     click N54 "knowledge/研究方向.md" "開啟原檔"
     click N55 "knowledge/研究清單.md" "開啟原檔"
-    click N56 "output/handbook/出發前.md" "開啟原檔"
-    click N57 "output/knowledge/公開名單有什麼代價.md" "開啟原檔"
-    click N58 "output/knowledge/哪裡會沒人去.md" "開啟原檔"
-    click N59 "output/knowledge/大量志工湧入時會發生什麼.md" "開啟原檔"
-    click N60 "output/knowledge/志工的保險與安全.md" "開啟原檔"
-    click N61 "output/knowledge/我們的論點現在站在哪.md" "開啟原檔"
-    click N62 "output/knowledge/政府怎麼面對自發來的志工.md" "開啟原檔"
-    click N63 "output/knowledge/派工有沒有用.md" "開啟原檔"
-    click N64 "output/knowledge/研究怎麼做.md" "開啟原檔"
-    click N65 "output/spec/角色輪廓.md" "開啟原檔"
-    click N66 "output/spec/設計系統.md" "開啟原檔"
-    click N67 "output/spec/資料模型與狀態機.md" "開啟原檔"
-    click N68 "output/tool-research/可能可以怎麼做.md" "開啟原檔"
-    click N69 "output/vision.md" "開啟原檔"
-    click N70 "output/出處與著作權.md" "開啟原檔"
+    click N56 "knowledge/研究要幫忙的決定.md" "開啟原檔"
+    click N57 "output/handbook/出發前.md" "開啟原檔"
+    click N58 "output/knowledge/公開名單有什麼代價.md" "開啟原檔"
+    click N59 "output/knowledge/哪裡會沒人去.md" "開啟原檔"
+    click N60 "output/knowledge/大量志工湧入時會發生什麼.md" "開啟原檔"
+    click N61 "output/knowledge/志工的保險與安全.md" "開啟原檔"
+    click N62 "output/knowledge/我們的論點現在站在哪.md" "開啟原檔"
+    click N63 "output/knowledge/政府怎麼面對自發來的志工.md" "開啟原檔"
+    click N64 "output/knowledge/派工有沒有用.md" "開啟原檔"
+    click N65 "output/knowledge/研究怎麼做.md" "開啟原檔"
+    click N66 "output/spec/角色輪廓.md" "開啟原檔"
+    click N67 "output/spec/設計系統.md" "開啟原檔"
+    click N68 "output/spec/資料模型與狀態機.md" "開啟原檔"
+    click N69 "output/tool-research/可能可以怎麼做.md" "開啟原檔"
+    click N70 "output/vision.md" "開啟原檔"
+    click N71 "output/出處與著作權.md" "開啟原檔"
     click DEC "DECISIONS.md" "開啟原檔"
 ```
 <!-- AUTO:kb-map:end -->
