@@ -534,9 +534,9 @@ def status_html(d: dict, gh: str) -> str:
 <section class="status-block" aria-labelledby="st-waiting">
   <h3 id="st-waiting">等發起人點頭的檢驗題</h3>
   <ul class="rlist">{waiting}</ul>
-  <h3>已點頭、等排程做的</h3>
+  <h3>已點頭、還沒跑的</h3>
   <ul class="rlist">{approved}</ul>
-  <p class="status-note">排程每週二晚上 11 點跑，額度有剩才跑。</p>
+  <p class="status-note">發起人說「跑研究」才跑；先挑選錯代價最大的那個決定補。</p>
   <p class="status-src"><a href="{gh}/blob/main/knowledge/研究清單.md" target="_blank" rel="noopener">看研究清單</a></p>
 </section>
 <p class="status-stamp">這一段從研究的檔案自動產生；資料的最後更新：{esc(d["commit"] or "（不明）")}</p>
@@ -709,7 +709,7 @@ def flow_html(steps: list[dict], r: Renderer) -> str:
     return (f'<figure class="flow"><div class="flow-scroll" tabindex="0" aria-label="流程圖，可以左右捲動">'
             f'<div class="flow-grid" style="--steps:{len(steps)}">{names}{"".join(nodes)}'
             f'<svg class="flow-links" aria-hidden="true"></svg></div></div>'
-            f'<figcaption>一份研究的 {len(steps)} 步，分成三條線。發起人只在三個地方出手：丟來源、點頭、說「你 merge」。'
+            f'<figcaption>一份研究的 {len(steps)} 步，分成三條線。發起人平常只在三個地方出手：丟來源、點頭、說「你 merge」。'
             f'點一步，看它做什麼、留下什麼。<span class="scroll-hint">圖比畫面寬，可以左右捲動。</span></figcaption></figure>'
             f'<ol class="step-cards">{"".join(cards)}</ol>')
 

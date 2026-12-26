@@ -25,7 +25,7 @@ output/
   site/            研究成果的網站：從手冊、知識庫產生的靜態網站的版面（D-21）
 ```
 
-**研究成果的三層**（D-20 的 2026-11-13 補）：研究筆記在 repo 根目錄的 `knowledge/`，是給 AI 看的；`handbook/`、`knowledge/`、`tool-research/` 是從研究筆記改寫給人看的，每一頁的 frontmatter 用 `sources` 列出根據的研究筆記，最後有「這一頁怎麼做出來的」。每週的研究跑完，受影響的頁面跟著改寫。規則見[出處與著作權](出處與著作權.md)。
+**研究成果的三層**（D-20 的 2026-11-13 補）：研究筆記在 repo 根目錄的 `knowledge/`，是給 AI 看的；`handbook/`、`knowledge/`、`tool-research/` 是從研究筆記改寫給人看的，每一頁的 frontmatter 用 `sources` 列出根據的研究筆記，最後有「這一頁怎麼做出來的」。每一批研究跑完，受影響的頁面跟著改寫。規則見[出處與著作權](出處與著作權.md)。
 
 ## `prototype/`
 
